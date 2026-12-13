@@ -1,0 +1,15 @@
+name: Keep Render Warm (Optional)
+
+on:
+  schedule:
+    # Cada 10 minutos entre 07:00 y 23:59 hora de Perú (12:00 - 04:59 UTC)
+    - cron: '*/10 12-23,0-4 * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    if: ${{ vars.RENDER_WARMUP_URL != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /api/warmup
+        run: curl -fsS --max-time 15 "${{ vars.RENDER_WARMUP_URL }}/api/warmup" >/dev/null
