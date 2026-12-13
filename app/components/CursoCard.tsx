@@ -1,27 +1,19 @@
 import { FC } from 'react';
+import type { Curso, ModoCalculo, NotasPrincipales } from '../types';
 
-interface CursoCardProps {
-  id: string;
-  nombre: string;
-  codigo: string;
-  creditos: number;
-  tipo: string;
-  docente: string;
-  notasPrincipales: {
-    EC?: string;
-    E1?: string;
-    E2?: string;
-    E3?: string;
-    EF?: string;
-    PF?: string;
-  };
-  evaluacionesContinuas: Record<string, string>;
-  cantidadContinuas?: number;
-  modoCalculo?: 'ninguno' | 'habilitadas' | 'publicadas';
+type CursoCardProps = Omit<Curso, 'promedioFinal'> & {
+  modoCalculo?: ModoCalculo;
   className?: string;
-}
+};
 
-const CursoCard: FC<CursoCardProps> = ({ 
+const EXAMENES_KEYS: Array<keyof Pick<NotasPrincipales, 'E1' | 'E2' | 'E3' | 'EF'>> = [
+  'E1',
+  'E2',
+  'E3',
+  'EF',
+];
+
+const CursoCard: FC<CursoCardProps> = ({
   nombre,
   codigo,
   creditos,
@@ -31,12 +23,11 @@ const CursoCard: FC<CursoCardProps> = ({
   evaluacionesContinuas,
   cantidadContinuas = 6,
   modoCalculo = 'ninguno',
-  className = ''
+  className = '',
 }) => {
-  
   const obtenerEvaluacionesMostrar = () => {
     const evaluaciones = [];
-    
+
     if (modoCalculo === 'publicadas') {
       for (let i = 1; i <= cantidadContinuas; i++) {
         const key = `EC${i}`;
@@ -46,7 +37,7 @@ const CursoCard: FC<CursoCardProps> = ({
             label: key,
             value: valor,
             isPublicada: true,
-            esCalculada: false
+            esCalculada: false,
           });
         }
       }
@@ -54,26 +45,26 @@ const CursoCard: FC<CursoCardProps> = ({
       for (let i = 1; i <= cantidadContinuas; i++) {
         const key = `EC${i}`;
         const valor = evaluacionesContinuas[key];
-        const tieneValor = valor && valor.trim() !== '';
-        
+        const tieneValor = Boolean(valor && valor.trim() !== '');
+
         if (modoCalculo === 'habilitadas') {
           evaluaciones.push({
             label: key,
             value: tieneValor ? valor : '0.0',
             isPublicada: tieneValor,
-            esCalculada: !tieneValor
+            esCalculada: !tieneValor,
           });
         } else {
           evaluaciones.push({
             label: key,
             value: tieneValor ? valor : '--',
             isPublicada: tieneValor,
-            esCalculada: false
+            esCalculada: false,
           });
         }
       }
     }
-    
+
     return evaluaciones;
   };
 
@@ -82,22 +73,14 @@ const CursoCard: FC<CursoCardProps> = ({
   const obtenerColorNota = (notaStr: string): string => {
     const nota = parseFloat(notaStr);
     if (isNaN(nota)) return 'text-[#3d6070]';
-    
+
     if (nota < 10.50) {
       return 'text-[#f14c4c] font-bold';
-    } else if (nota >= 10.50) {
-      return 'text-[#4ec9b0]';
-    } 
-    return 'text-[#d0eaf4]';
+    }
+    return 'text-[#4ec9b0]';
   };
 
-  const esNotaCalculada = (valor: string, esCalculada: boolean): boolean => {
-    return esCalculada || valor === '0.0';
-  };
-
-  const obtenerColorCalculada = (): string => {
-    return 'text-[#3d6070]';
-  };
+  const obtenerColorCalculada = (): string => 'text-[#3d6070]';
 
   const obtenerColorEC = (): string => {
     const ecValor = notasPrincipales?.EC || '';
@@ -133,13 +116,9 @@ const CursoCard: FC<CursoCardProps> = ({
       </div>
 
       {modoCalculo !== 'ninguno' && (
-        <div className={`mb-3 p-2 rounded text-xs ${
-          modoCalculo === 'habilitadas' 
-            ? 'bg-[rgba(0,170,210,0.05)] text-[#7aa3b4] border border-[rgba(0,170,210,0.14)]' 
-            : 'bg-[rgba(0,170,210,0.05)] text-[#7aa3b4] border border-[rgba(0,170,210,0.14)]'
-        }`}>
-          {modoCalculo === 'habilitadas' 
-            ? 'Calculado por continuas habilitadas (vacías = 0.0 en gris)' 
+        <div className="mb-3 p-2 rounded text-xs bg-[rgba(0,170,210,0.05)] text-[#7aa3b4] border border-[rgba(0,170,210,0.14)]">
+          {modoCalculo === 'habilitadas'
+            ? 'Calculado por continuas habilitadas (vacías = 0.0 en gris)'
             : 'Calculado por continuas publicadas'}
         </div>
       )}
@@ -160,78 +139,42 @@ const CursoCard: FC<CursoCardProps> = ({
             </thead>
             <tbody>
               <tr>
-                <td className={`border border-[rgba(0,170,210,0.14)] py-2 px-2 text-sm text-center font-bold ${
-                  modoCalculo !== 'ninguno' && notasPrincipales?.EC 
-                    ? obtenerColorCalculada() 
-                    : obtenerColorEC()
-                }`}>
+                <td
+                  className={`border border-[rgba(0,170,210,0.14)] py-2 px-2 text-sm text-center font-bold ${
+                    modoCalculo !== 'ninguno' && notasPrincipales?.EC
+                      ? obtenerColorCalculada()
+                      : obtenerColorEC()
+                  }`}
+                >
                   {notasPrincipales?.EC || '--'}
                   {modoCalculo !== 'ninguno' && notasPrincipales?.EC && (
                     <div className="text-xs text-[#3d6070]">calc</div>
                   )}
                 </td>
-                
-                <td className={`border border-[rgba(0,170,210,0.14)] py-2 px-2 text-sm text-center font-bold ${
-                  modoCalculo !== 'ninguno' && !notasPrincipales?.E1
-                    ? 'text-[#3d6070]'
-                    : obtenerColorNota(notasPrincipales?.E1 || '')
-                }`}>
-                  {modoCalculo !== 'ninguno' && !notasPrincipales?.E1 
-                    ? '0.0'
-                    : (notasPrincipales?.E1 || '--')
-                  }
-                  {modoCalculo !== 'ninguno' && !notasPrincipales?.E1 && (
-                    <div className="text-xs text-[#3d6070]">calc</div>
-                  )}
-                </td>
-                
-                <td className={`border border-[rgba(0,170,210,0.14)] py-2 px-2 text-sm text-center font-bold ${
-                  modoCalculo !== 'ninguno' && !notasPrincipales?.E2
-                    ? 'text-[#3d6070]'
-                    : obtenerColorNota(notasPrincipales?.E2 || '')
-                }`}>
-                  {modoCalculo !== 'ninguno' && !notasPrincipales?.E2 
-                    ? '0.0'
-                    : (notasPrincipales?.E2 || '--')
-                  }
-                  {modoCalculo !== 'ninguno' && !notasPrincipales?.E2 && (
-                    <div className="text-xs text-[#3d6070]">calc</div>
-                  )}
-                </td>
-                
-                <td className={`border border-[rgba(0,170,210,0.14)] py-2 px-2 text-sm text-center font-bold ${
-                  modoCalculo !== 'ninguno' && !notasPrincipales?.E3
-                    ? 'text-[#3d6070]'
-                    : obtenerColorNota(notasPrincipales?.E3 || '')
-                }`}>
-                  {modoCalculo !== 'ninguno' && !notasPrincipales?.E3 
-                    ? '0.0'
-                    : (notasPrincipales?.E3 || '--')
-                  }
-                  {modoCalculo !== 'ninguno' && !notasPrincipales?.E3 && (
-                    <div className="text-xs text-[#3d6070]">calc</div>
-                  )}
-                </td>
-                
-                <td className={`border border-[rgba(0,170,210,0.14)] py-2 px-2 text-sm text-center font-bold ${
-                  modoCalculo !== 'ninguno' && !notasPrincipales?.EF
-                    ? 'text-[#3d6070]'
-                    : obtenerColorNota(notasPrincipales?.EF || '')
-                }`}>
-                  {modoCalculo !== 'ninguno' && !notasPrincipales?.EF 
-                    ? '0.0'
-                    : (notasPrincipales?.EF || '--')
-                  }
-                  {modoCalculo !== 'ninguno' && !notasPrincipales?.EF && (
-                    <div className="text-xs text-[#3d6070]">calc</div>
-                  )}
-                </td>
-                
-                <td className={`border border-[rgba(0,170,210,0.14)] py-2 px-2 text-sm text-center font-bold text-lg bg-[#0b1118] ${
-                  modoCalculo !== 'ninguno' && notasPrincipales?.PF
-                    ? 'text-[#3d6070]'
-                    : obtenerColorNota(notasPrincipales?.PF || '')
-                }`}>
+
+                {EXAMENES_KEYS.map((key) => {
+                  const valor = notasPrincipales?.[key];
+                  const esCalculada = modoCalculo !== 'ninguno' && !valor;
+                  return (
+                    <td
+                      key={key}
+                      className={`border border-[rgba(0,170,210,0.14)] py-2 px-2 text-sm text-center font-bold ${
+                        esCalculada ? 'text-[#3d6070]' : obtenerColorNota(valor || '')
+                      }`}
+                    >
+                      {esCalculada ? '0.0' : valor || '--'}
+                      {esCalculada && <div className="text-xs text-[#3d6070]">calc</div>}
+                    </td>
+                  );
+                })}
+
+                <td
+                  className={`border border-[rgba(0,170,210,0.14)] py-2 px-2 text-center font-bold text-lg bg-[#0b1118] ${
+                    modoCalculo !== 'ninguno' && notasPrincipales?.PF
+                      ? 'text-[#3d6070]'
+                      : obtenerColorNota(notasPrincipales?.PF || '')
+                  }`}
+                >
                   {notasPrincipales?.PF || '--'}
                   {modoCalculo !== 'ninguno' && notasPrincipales?.PF && (
                     <div className="text-xs text-[#3d6070]">calc</div>
@@ -251,7 +194,7 @@ const CursoCard: FC<CursoCardProps> = ({
               <thead>
                 <tr className="bg-[#0b1118]">
                   {evaluacionesMostrar.map((ec) => (
-                    <th 
+                    <th
                       key={`header-${ec.label}`}
                       className={`border border-[rgba(0,170,210,0.14)] py-2 px-2 text-sm font-semibold ${
                         ec.esCalculada ? 'text-[#3d6070]' : 'text-[#7aa3b4]'
@@ -266,11 +209,10 @@ const CursoCard: FC<CursoCardProps> = ({
               <tbody>
                 <tr>
                   {evaluacionesMostrar.map((ec) => (
-                    <td 
+                    <td
                       key={`value-${ec.label}`}
                       className={`border border-[rgba(0,170,210,0.14)] py-2 px-2 text-sm text-center font-bold ${
-                        ec.esCalculada ? 'text-[#3d6070] bg-[#0b1118]' :
-                        obtenerColorNota(ec.value)
+                        ec.esCalculada ? 'text-[#3d6070] bg-[#0b1118]' : obtenerColorNota(ec.value)
                       }`}
                     >
                       {ec.value}
@@ -284,27 +226,24 @@ const CursoCard: FC<CursoCardProps> = ({
           <p className="text-xs text-[#3d6070] mt-1 italic">
             {modoCalculo === 'ninguno' && (
               <>
-                {cantidadContinuas} EC habilitadas • {
-                  Object.values(evaluacionesContinuas).filter(val => val && val.trim() !== '').length
-                } con nota registrada
+                {cantidadContinuas} EC habilitadas •{' '}
+                {Object.values(evaluacionesContinuas).filter((val) => val && val.trim() !== '').length}{' '}
+                con nota registrada
               </>
             )}
             {modoCalculo === 'habilitadas' && (
               <>
-                Mostrando {cantidadContinuas} EC habilitadas • 
-                {evaluacionesMostrar.filter(ec => !ec.esCalculada).length} con nota • 
-                {evaluacionesMostrar.filter(ec => ec.esCalculada).length} calculadas (0.0)
+                Mostrando {cantidadContinuas} EC habilitadas •{' '}
+                {evaluacionesMostrar.filter((ec) => !ec.esCalculada).length} con nota •{' '}
+                {evaluacionesMostrar.filter((ec) => ec.esCalculada).length} calculadas (0.0)
               </>
             )}
             {modoCalculo === 'publicadas' && (
-              <>
-                Mostrando {evaluacionesMostrar.length} EC con nota publicada
-              </>
+              <>Mostrando {evaluacionesMostrar.length} EC con nota publicada</>
             )}
           </p>
         </div>
       )}
-
     </div>
   );
 };

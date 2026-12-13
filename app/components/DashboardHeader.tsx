@@ -1,4 +1,5 @@
 'use client';
+import { useMemo } from 'react';
 import { Curso, ModoCalculo } from '../types';
 import { calcularCreditosTotales, calcularPromedioPonderado, contarCursosAprobados, contarCursosDesaprobados } from '../services/calculos';
 
@@ -17,8 +18,15 @@ export default function DashboardHeader({
   modoCalculo,
   onModoCalculoChange
 }: DashboardHeaderProps) {
-  const promedioPonderado = calcularPromedioPonderado(cursos);
-  const cursosDesaprobados = contarCursosDesaprobados(cursos);
+  const { promedioPonderado, creditosTotales, cursosAprobados, cursosDesaprobados } = useMemo(
+    () => ({
+      promedioPonderado: calcularPromedioPonderado(cursos),
+      creditosTotales: calcularCreditosTotales(cursos),
+      cursosAprobados: contarCursosAprobados(cursos),
+      cursosDesaprobados: contarCursosDesaprobados(cursos),
+    }),
+    [cursos],
+  );
 
   return (
     <div className="mb-6 md:mb-8">
@@ -140,14 +148,14 @@ export default function DashboardHeader({
             {'>'} Promedio ponderado
           </div>
           <div className="text-[10px] text-[#3d6070] font-mono mt-1">
-            ({calcularCreditosTotales(cursos)} créditos)
+            ({creditosTotales} créditos)
           </div>
         </div>
         
         {/* Créditos totales */}
         <div className="bg-[#111820] border border-[rgba(0,170,210,0.14)] rounded p-4">
           <div className="font-mono text-2xl md:text-3xl font-bold text-[#b392f0] mb-1">
-            {calcularCreditosTotales(cursos)}
+            {creditosTotales}
           </div>
           <div className="text-xs text-[#3d6070] font-mono">
             {'>'} Créditos totales
@@ -157,7 +165,7 @@ export default function DashboardHeader({
         {/* Cursos aprobados */}
         <div className="bg-[#111820] border border-[rgba(0,170,210,0.14)] rounded p-4">
           <div className="font-mono text-2xl md:text-3xl font-bold text-[#4ec9b0] mb-1">
-            {contarCursosAprobados(cursos)}
+            {cursosAprobados}
           </div>
           <div className="text-xs text-[#3d6070] font-mono">
             {'>'} Cursos aprobados

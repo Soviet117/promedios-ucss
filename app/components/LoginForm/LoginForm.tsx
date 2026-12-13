@@ -1,6 +1,7 @@
 'use client';
 import LoginFormReal from './LoginFormReal';
 import { useState, useEffect } from 'react';
+import { APP_VERSION } from '@/lib/version';
 
 interface LoginFormProps {
   cargando: boolean;
@@ -133,7 +134,7 @@ export default function LoginForm({
                 </svg>
               </span>
               <span>
-                Versión actual: <span className="lf-mono">v1.3</span>
+                Versión actual: <span className="lf-mono">v{APP_VERSION}</span>
               </span>
             </li>
 

@@ -36,6 +36,7 @@ export default function CursosGrid({ cursos, modoCalculo }: CursosGridProps) {
           notasPrincipales={curso.notasPrincipales}
           evaluacionesContinuas={curso.evaluacionesContinuas}
           cantidadContinuas={curso.cantidadContinuas}
+          notasCalculadas={curso.notasCalculadas}
           modoCalculo={modoCalculo}
         />
       ))}

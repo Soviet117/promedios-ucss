@@ -26,7 +26,7 @@ export default function LoginFormReal({
     if (cargando) {
       timer = setTimeout(() => {
         setMostrarAdvertencia(true);
-      }, 15000);
+      }, 10000);
     } else {
       setMostrarAdvertencia(false);
     }
@@ -66,14 +66,14 @@ export default function LoginFormReal({
 
       {cargando ? (
         <div className="lf-progress-container flex flex-col gap-3">
-          <div className="lf-progress-text">Procesando solicitud</div>
+          <div className="lf-progress-text">Obteniendo notas desde intranet</div>
           <div className="lf-progress-bar-track">
             <div className="lf-progress-bar-fill"></div>
           </div>
           {mostrarAdvertencia && (
             <div className="text-sm text-amber-600 bg-amber-50 p-3 rounded-md border border-amber-200 mt-2 text-left">
-              <span className="font-semibold block mb-1">Aviso (hosting gratuito):</span>
-              El servidor puede estar &quot;despertando&quot; y tomar unos segundos extra. <strong>Si demora demasiado, por favor recarga la página.</strong>
+              <span className="font-semibold block mb-1">Aviso de conexión:</span>
+              La intranet de la UCSS o el servidor está tardando más de lo normal. <strong>Si demora demasiado, por favor recarga la página.</strong>
             </div>
           )}
         </div>
