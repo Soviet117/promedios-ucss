@@ -1,8 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@theme inline {
+  --font-sans: var(--font-dm-sans), "DM Sans", sans-serif;
+  --font-mono: var(--font-dm-mono), "DM Mono", monospace;
+}
 
 :root {
   --background: #0b1118;
@@ -34,7 +35,7 @@
 body {
   background: var(--bg);
   color: var(--text-hi);
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-dm-sans), 'DM Sans', sans-serif;
 }
 
 /* ===== LOGIN FORM STYLES ===== */
@@ -42,6 +43,7 @@ body {
   min-height: 100vh;
   background: var(--bg);
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 32px 16px;
@@ -148,7 +150,7 @@ body {
 }
 
 .lf-mono {
-  font-family: 'DM Mono', monospace;
+  font-family: var(--font-dm-mono), 'DM Mono', monospace;
   font-size: 11px;
   background: rgba(0,170,210,0.07);
   border: 1px solid var(--border);
@@ -247,7 +249,7 @@ body {
   letter-spacing: 0.07em;
   text-transform: uppercase;
   margin-bottom: 6px;
-  font-family: 'DM Mono', monospace;
+  font-family: var(--font-dm-mono), 'DM Mono', monospace;
 }
 
 .lf-form-body input[type="text"],
@@ -259,7 +261,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 5px;
   color: var(--text-hi);
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-dm-sans), 'DM Sans', sans-serif;
   font-size: 14px;
   padding: 10px 14px;
   outline: none;
@@ -291,7 +293,7 @@ body {
   border: 1px solid rgba(0,170,210,0.35);
   border-radius: 5px;
   color: #5ac8e4;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-dm-sans), 'DM Sans', sans-serif;
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
@@ -375,8 +377,4 @@ body {
   color: #ffffff;
   margin-bottom: 1.5rem;
   letter-spacing: 0.01em;
-}
-
-.lf-wrap {
-  flex-direction: column;
 }
