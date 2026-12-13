@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b1118" />
+    <title>Sin conexión — Promedios UCSS</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #0b1118;
+        color: #d0eaf4;
+        font-family: system-ui, -apple-system, sans-serif;
+        padding: 24px;
+      }
+      .card {
+        max-width: 420px;
+        width: 100%;
+        background: #111820;
+        border: 1px solid rgba(0, 170, 210, 0.22);
+        border-radius: 10px;
+        padding: 28px 24px;
+        text-align: center;
+      }
+      h1 {
+        margin: 0 0 10px;
+        font-size: 18px;
+        color: #d0eaf4;
+      }
+      p {
+        margin: 0 0 20px;
+        font-size: 14px;
+        color: #7aa3b4;
+        line-height: 1.5;
+      }
+      button {
+        background: rgba(0, 170, 210, 0.14);
+        border: 1px solid rgba(0, 170, 210, 0.45);
+        color: #5ac8e4;
+        padding: 10px 18px;
+        border-radius: 6px;
+        font-size: 14px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <h1>Sin conexión a internet</h1>
+      <p>
+        Promedios UCSS necesita conexión activa para consultar tus notas en la intranet en tiempo real.
+        Tus credenciales y notas nunca se almacenan en el dispositivo.
+      </p>
+      <button type="button" onclick="window.location.reload()">Reintentar</button>
+    </main>
+  </body>
+</html>

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, DM_Mono } from "next/font/google";
+import PwaRegistrar from "./components/PwaRegistrar";
 import "./globals.css";
 
 const dmSans = DM_Sans({
@@ -54,6 +55,7 @@ export default function RootLayout({
   return (
     <html lang="es">
       <body className={`${dmSans.variable} ${dmMono.variable} antialiased`}>
+        <PwaRegistrar />
         {children}
       </body>
     </html>
