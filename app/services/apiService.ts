@@ -1,10 +1,9 @@
-import { Curso } from '../types';
+import { LoginApiResult } from '../types';
 
-export const loginConBackendReal = async (usuario: string, password: string): Promise<{
-  success: boolean;
-  cursos?: Curso[];
-  error?: string;
-}> => {
+export const loginConBackendReal = async (
+  usuario: string,
+  password: string,
+): Promise<LoginApiResult> => {
   try {
     const respuesta = await fetch('/api/login-ucss', {
       method: 'POST',
@@ -20,23 +19,25 @@ export const loginConBackendReal = async (usuario: string, password: string): Pr
     const datos = await respuesta.json();
 
     if (respuesta.ok && datos.success) {
-      console.log('✅ Login exitoso!');
-      console.log(`📚 ${datos.cantidadCursos} cursos encontrados`);
       return {
         success: true,
-        cursos: datos.cursos || []
-      };
-    } else {
-      return {
-        success: false,
-        error: datos.error || 'Credenciales incorrectas o problema de conexión'
+        cursos: datos.cursos || [],
       };
     }
-  } catch (error) {
-    console.error('Error de conexión:', error);
+
+    const mensaje = datos.sugerencia
+      ? `${datos.error} ${datos.sugerencia}`
+      : datos.error || 'Credenciales incorrectas o problema de conexión.';
+
     return {
       success: false,
-      error: 'Error de conexión con el servidor'
+      error: mensaje,
+      sugerencia: datos.sugerencia,
+    };
+  } catch {
+    return {
+      success: false,
+      error: 'Error de conexión con el servidor. Verifica tu internet e intenta nuevamente.',
     };
   }
 };
