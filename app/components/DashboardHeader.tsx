@@ -2,6 +2,7 @@
 import { useMemo } from 'react';
 import { Curso, ModoCalculo } from '../types';
 import { calcularCreditosTotales, calcularPromedioPonderado, contarCursosAprobados, contarCursosDesaprobados } from '../services/calculos';
+import PwaInstallButton from './PwaInstallButton';
 
 interface DashboardHeaderProps {
   usuario: string;
@@ -43,12 +44,15 @@ export default function DashboardHeader({
             <span className="text-[#3d6070]">{'$>'}</span> Usuario: <span className="text-[#00aad2]">{usuario}</span>
           </p>
         </div>
-        <button
-          onClick={onLogout}
-          className="px-4 py-2 bg-[#1a0f0f] border border-[rgba(220, 60, 80, 0.25)] text-[#f14c4c] hover:text-[#ff8a8a] hover:border-[rgba(220, 60, 80, 0.5)] rounded font-mono text-sm transition-all flex items-center gap-2"
-        >
-          Cerrar sesión
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <PwaInstallButton />
+          <button
+            onClick={onLogout}
+            className="px-4 py-2 bg-[#1a0f0f] border border-[rgba(220, 60, 80, 0.25)] text-[#f14c4c] hover:text-[#ff8a8a] hover:border-[rgba(220, 60, 80, 0.5)] rounded font-mono text-sm transition-all flex items-center gap-2"
+          >
+            Cerrar sesión
+          </button>
+        </div>
       </div>
 
       {/* Selectores de modo de cálculo */}
@@ -124,7 +128,7 @@ export default function DashboardHeader({
                     : '// Solo se muestran EC con nota publicada'}
                 </p>
                 <p className="text-xs text-[#3d6070] mt-1">
-                  // Notas calculadas aparecen en gris para diferenciarlas
+                  {'// Notas calculadas aparecen en gris para diferenciarlas'}
                 </p>
               </div>
             </div>

@@ -22,14 +22,15 @@ export default function LoginFormReal({
   const [mostrarAdvertencia, setMostrarAdvertencia] = useState(false);
 
   useEffect(() => {
-    let timer: NodeJS.Timeout;
-    if (cargando) {
-      timer = setTimeout(() => {
-        setMostrarAdvertencia(true);
-      }, 10000);
-    } else {
-      setMostrarAdvertencia(false);
+    if (!cargando) {
+      queueMicrotask(() => setMostrarAdvertencia(false));
+      return;
     }
+
+    const timer = setTimeout(() => {
+      setMostrarAdvertencia(true);
+    }, 10000);
+
     return () => clearTimeout(timer);
   }, [cargando]);
   return (

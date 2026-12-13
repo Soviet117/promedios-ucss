@@ -1,6 +1,6 @@
 'use client';
 import LoginFormReal from './LoginFormReal';
-import { useState, useEffect } from 'react';
+import PwaInstallButton from '../PwaInstallButton';
 import { APP_VERSION } from '@/lib/version';
 
 interface LoginFormProps {
@@ -13,21 +13,6 @@ interface LoginFormProps {
   onPasswordChange: (password: string) => void;
 }
 
-// Función para detectar si es un dispositivo móvil
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const userAgent = navigator.userAgent || navigator.vendor || (window as any).opera;
-      const mobileRegex = /android|ipad|iphone|ipod|iemobile|wpdesktop/i;
-      setIsMobile(mobileRegex.test(userAgent));
-    }
-  }, []);
-  return isMobile;
-}
-
-
 export default function LoginForm({
   cargando,
   error,
@@ -37,14 +22,17 @@ export default function LoginForm({
   onUsuarioChange,
   onPasswordChange,
 }: LoginFormProps) {
-
-  const isMobile = useIsMobile();
-
   const handleEmailLinkClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
 
     const email = 'adixontisg31@gmail.com';
     const subject = 'PROMEDIOS UCSS | Sugerencias o Criticas Constructivas';
+    const userAgent =
+      navigator.userAgent ||
+      navigator.vendor ||
+      (window as Window & { opera?: string }).opera ||
+      '';
+    const isMobile = /android|ipad|iphone|ipod|iemobile|wpdesktop/i.test(userAgent);
 
     let url = '';
 
@@ -146,6 +134,10 @@ export default function LoginForm({
               Herramienta <strong>no oficial</strong> de la UCSS.
               Úsala bajo tu propia responsabilidad.
             </span>
+          </div>
+
+          <div className="mt-4">
+            <PwaInstallButton className="w-full" />
           </div>
         </div>
 
