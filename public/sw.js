@@ -1,8 +1,9 @@
-const CACHE_NAME = 'promedios-ucss-v2.1.0';
+const CACHE_NAME = 'promedios-ucss-v2.2.0';
 const SHELL_ASSETS = [
   '/',
   '/offline.html',
   '/manifest.webmanifest',
+  '/icon.svg',
   '/icons/icon-192x192.png',
   '/icons/icon-512x512.png',
 ];
@@ -51,7 +52,8 @@ self.addEventListener('fetch', (event) => {
   // CacheFirst para bundles estáticos inmutables de Next.js e íconos PWA
   if (
     url.pathname.startsWith('/_next/static/') ||
-    url.pathname.startsWith('/icons/')
+    url.pathname.startsWith('/icons/') ||
+    url.pathname === '/icon.svg'
   ) {
     event.respondWith(
       caches.match(request).then((cached) => {
