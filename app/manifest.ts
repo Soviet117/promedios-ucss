@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Calculadora de Promedios UCSS',
+    name: 'Promedios UCSS',
     short_name: 'Promedios UCSS',
     description:
       'Consulta rápida de notas, evaluaciones continuas y promedio ponderado para estudiantes de la UCSS.',
