@@ -8,8 +8,10 @@ export const UCSS_BASE_PATH = '/ucss-intranet';
 const DEFAULT_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36';
 
-// Pool global reutilizable: mantiene conexiones TLS + HTTP/2 calientes entre requests
+// Pool global reutilizable: mantiene conexiones TLS + HTTP/1.1 Keep-Alive calientes entre requests
 // sin compartir cookies (cada usuario usa su propio CookieJar efímero en RAM).
+// Nota: evitar allowH2: true y overrides en connect porque el balanceador IIS de UCSS
+// rechaza algunos handshakes iniciales ALPN/H2 con ERR_SSL_WRONG_VERSION_NUMBER.
 const globalForPool = globalThis as unknown as {
   __ucssPool?: Pool;
 };
@@ -19,14 +21,10 @@ function getIntranetPool(): Pool {
     globalForPool.__ucssPool = new Pool(UCSS_ORIGIN, {
       connections: 10,
       pipelining: 1,
-      allowH2: true,
       keepAliveTimeout: 30_000,
       keepAliveMaxTimeout: 60_000,
       headersTimeout: 12_000,
       bodyTimeout: 12_000,
-      connect: {
-        timeout: 8_000,
-      },
     });
   }
   return globalForPool.__ucssPool;
@@ -168,24 +166,30 @@ export async function requestWithJar(
 }
 
 /**
- * Precalienta el socket TLS + HTTP/2 hacia la intranet UCSS sin enviar credenciales.
+ * Precalienta el socket TLS Keep-Alive hacia la intranet UCSS sin enviar credenciales.
  */
 export async function warmUpIntranetConnection(): Promise<{ ok: boolean; latencyMs: number }> {
   const startedAt = Date.now();
   const pool = getIntranetPool();
 
-  try {
-    const response = await pool.request({
-      path: `${UCSS_BASE_PATH}/login/ingresar.aspx`,
-      method: 'HEAD',
-      headers: {
-        'user-agent': DEFAULT_USER_AGENT,
-      },
-      signal: AbortSignal.timeout(4_000),
-    });
-    await response.body.dump().catch(() => {});
-    return { ok: true, latencyMs: Date.now() - startedAt };
-  } catch {
-    return { ok: false, latencyMs: Date.now() - startedAt };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await pool.request({
+        path: `${UCSS_BASE_PATH}/login/ingresar.aspx`,
+        method: 'GET',
+        headers: {
+          'user-agent': DEFAULT_USER_AGENT,
+        },
+        signal: AbortSignal.timeout(4_500),
+      });
+      await response.body.dump().catch(() => {});
+      return { ok: response.statusCode < 500, latencyMs: Date.now() - startedAt };
+    } catch {
+      if (attempt === 1) {
+        return { ok: false, latencyMs: Date.now() - startedAt };
+      }
+    }
   }
+
+  return { ok: false, latencyMs: Date.now() - startedAt };
 }
