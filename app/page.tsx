@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
 import {
   CampoNotaEditable,
   CampoNotaPrincipalEditable,
@@ -12,6 +12,7 @@ import {
 import DashboardHeader from './components/DashboardHeader';
 import CursosGrid from './components/CursosGrid';
 import LoginForm from './components/LoginForm/LoginForm';
+import OfflineView from './components/OfflineView';
 import { loginConBackendReal } from './services/apiService';
 import {
   aplicarEdicionesYCalcular,
@@ -21,7 +22,22 @@ import { APP_VERSION } from '@/lib/version';
 
 const PRINCIPALES_EDITABLES = new Set<string>(['EC', 'E1', 'E2', 'E3', 'EF']);
 
+function subscribeOnline(callback: () => void) {
+  window.addEventListener('online', callback);
+  window.addEventListener('offline', callback);
+  return () => {
+    window.removeEventListener('online', callback);
+    window.removeEventListener('offline', callback);
+  };
+}
+
 export default function HomePage() {
+  const isOnline = useSyncExternalStore(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => true,
+  );
+
   const [usuario, setUsuario] = useState('');
   const [password, setPassword] = useState('');
   const [cargando, setCargando] = useState(false);
@@ -33,10 +49,10 @@ export default function HomePage() {
 
   // Precalienta el endpoint y el socket TLS/Keep-Alive hacia la intranet al abrir la app
   useEffect(() => {
-    if (!isLoggedIn) {
+    if (isOnline && !isLoggedIn) {
       fetch('/api/warmup', { cache: 'no-store' }).catch(() => {});
     }
-  }, [isLoggedIn]);
+  }, [isOnline, isLoggedIn]);
 
   const cursos = useMemo(() => {
     if (cursosOriginales.length === 0) return [];
@@ -50,6 +66,19 @@ export default function HomePage() {
     }
     return mapa;
   }, [cursosOriginales]);
+
+  const cantidadContinuasBasePorCurso = useMemo(() => {
+    const mapa: Record<string, number> = {};
+    for (const cursoOriginal of cursosOriginales) {
+      mapa[cursoOriginal.id] = cursoOriginal.cantidadContinuas || 0;
+    }
+    return mapa;
+  }, [cursosOriginales]);
+
+  const semestreActivo = useMemo(
+    () => cursosOriginales.find((c) => Boolean(c.semestre))?.semestre,
+    [cursosOriginales],
+  );
 
   const hayEdicionesActivas = Object.keys(edicionesPorCurso).length > 0;
 
@@ -76,14 +105,14 @@ export default function HomePage() {
           } else {
             nextContinuas[campo] = valor;
           }
-          // Si edita una continua, libera EC directo para recalcular EC automáticamente
           delete nextPrincipales.EC;
         }
 
         const tienePrincipales = Object.keys(nextPrincipales).length > 0;
         const tieneContinuas = Object.keys(nextContinuas).length > 0;
+        const tieneExtras = Boolean(actual.extraContinuas && actual.extraContinuas > 0);
 
-        if (!tienePrincipales && !tieneContinuas) {
+        if (!tienePrincipales && !tieneContinuas && !tieneExtras) {
           const restante = { ...prev };
           delete restante[cursoId];
           return restante;
@@ -92,6 +121,7 @@ export default function HomePage() {
         return {
           ...prev,
           [cursoId]: {
+            ...actual,
             notasPrincipales: tienePrincipales ? nextPrincipales : undefined,
             evaluacionesContinuas: tieneContinuas ? nextContinuas : undefined,
           },
@@ -100,6 +130,19 @@ export default function HomePage() {
     },
     [cursosOriginales],
   );
+
+  const handleAddExtraEc = useCallback((cursoId: string) => {
+    setEdicionesPorCurso((prev) => {
+      const actual = prev[cursoId] || {};
+      return {
+        ...prev,
+        [cursoId]: {
+          ...actual,
+          extraContinuas: (actual.extraContinuas || 0) + 1,
+        },
+      };
+    });
+  }, []);
 
   const handleSimularPrediccion = useCallback(
     (cursoId: string, e3?: number, ef?: number) => {
@@ -165,36 +208,41 @@ export default function HomePage() {
     setModoCalculo('ninguno');
   };
 
+  if (!isOnline) {
+    return <OfflineView onRetry={() => window.location.reload()} />;
+  }
+
   if (isLoggedIn && cursos.length > 0) {
     return (
-      <div className="min-h-screen bg-[#0b1118] p-4 md:p-8">
-        <div className="fixed top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-[#00aad2] to-transparent opacity-30"></div>
+      <div className="min-h-dvh">
+        <DashboardHeader
+          usuario={usuario}
+          cursos={cursos}
+          semestre={semestreActivo}
+          onLogout={handleLogout}
+          modoCalculo={modoCalculo}
+          onModoCalculoChange={setModoCalculo}
+          hayEdicionesActivas={hayEdicionesActivas}
+          onRestaurarTodo={handleRestaurarTodo}
+        />
 
-        <div className="max-w-7xl mx-auto">
-          <DashboardHeader
-            usuario={usuario}
-            cursos={cursos}
-            onLogout={handleLogout}
-            modoCalculo={modoCalculo}
-            onModoCalculoChange={setModoCalculo}
-            hayEdicionesActivas={hayEdicionesActivas}
-            onRestaurarTodo={handleRestaurarTodo}
-          />
+        <main className="mx-auto max-w-[1328px] px-4 pb-8 sm:px-8">
           <CursosGrid
             cursos={cursos}
+            cantidadContinuasBasePorCurso={cantidadContinuasBasePorCurso}
             modoCalculo={modoCalculo}
             prediccionesPorCurso={prediccionesPorCurso}
             onEditGrade={handleEditGrade}
+            onAddExtraEc={handleAddExtraEc}
             onRestaurarCurso={handleRestaurarCurso}
             onSimularPrediccion={handleSimularPrediccion}
           />
-        </div>
 
-        <div className="mt-8 text-center">
-          <p className="text-[10px] font-mono text-[#3d6070]">
-            <span className="text-[#00aad2]">UCSS</span> Promedio_calculator v{APP_VERSION}
-          </p>
-        </div>
+          <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-sm text-muted">
+            <span>Promedios UCSS · Herramienta no oficial</span>
+            <span>v{APP_VERSION}</span>
+          </footer>
+        </main>
       </div>
     );
   }
