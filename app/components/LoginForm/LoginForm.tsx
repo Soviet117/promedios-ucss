@@ -1,6 +1,9 @@
 'use client';
+
 import LoginFormReal from './LoginFormReal';
 import PwaInstallButton from '../PwaInstallButton';
+import { Brand, SURFACE_CLASS } from '../Brand';
+import { Icon } from '../Icon';
 import { APP_VERSION } from '@/lib/version';
 
 interface LoginFormProps {
@@ -34,13 +37,9 @@ export default function LoginForm({
       '';
     const isMobile = /android|ipad|iphone|ipod|iemobile|wpdesktop/i.test(userAgent);
 
-    let url = '';
-
-    if (isMobile) {
-      url = `mailto:${email}?subject=${encodeURIComponent(subject)}`;
-    } else {
-      url = `https://mail.google.com/mail/?view=cm&fs=1&to=${email}&su=${encodeURIComponent(subject)}`;
-    }
+    const url = isMobile
+      ? `mailto:${email}?subject=${encodeURIComponent(subject)}`
+      : `https://mail.google.com/mail/?view=cm&fs=1&to=${email}&su=${encodeURIComponent(subject)}`;
 
     window.open(url, '_blank', 'noopener,noreferrer');
   };
@@ -51,124 +50,85 @@ export default function LoginForm({
   };
 
   return (
-    <div className="lf-wrap">
-      <h1 className="lf-main-title">Calcula tus promedios con un solo click</h1>
-      <div className="lf-grid">
+    <main className="grid min-h-dvh place-items-center p-4 sm:p-8">
+      <div
+        className={`${SURFACE_CLASS} grid w-full max-w-[900px] overflow-hidden md:grid-cols-[1.12fr_1fr]`}
+      >
+        <section className="border-t-4 border-[#8fc5ee] px-5 py-7 sm:p-9">
+          <Brand />
+          <h1 className="mt-6 text-2xl font-bold tracking-tight">
+            Calcula y simula tus notas al instante
+          </h1>
+          <p className="mt-2 text-sm text-muted">
+            Ingresa con tus credenciales de la intranet UCSS.
+          </p>
 
-        {/* LEFT: Info */}
-        <div className="lf-panel lf-panel-info">
-          <div className="lf-info-header">
-            <div className="lf-info-header-icon">
-              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" />
-              </svg>
-            </div>
-            <span className="lf-info-title">Antes de ingresar</span>
-          </div>
+          <LoginFormReal
+            cargando={cargando}
+            error={error}
+            usuario={usuario}
+            password={password}
+            onUsuarioChange={onUsuarioChange}
+            onPasswordChange={onPasswordChange}
+            onSubmit={handleSubmit}
+          />
+        </section>
 
-          <ul className="lf-info-list">
-            <li className="lf-info-item">
-              <span className="lf-info-bullet">
-                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
+        <aside className="flex flex-col justify-center border-t border-[#cfe2f2] bg-[#f2f8fd] p-5 sm:p-9 md:border-t-0 md:border-l">
+          <span className="grid size-11 place-items-center rounded-xl bg-[#d2e8f6] text-primary">
+            <Icon name="info" />
+          </span>
+          <h2 className="mt-4 text-xl font-bold">Antes de ingresar</h2>
+
+          <ul className="mt-4 grid gap-4 text-sm text-muted">
+            <li className="flex items-start gap-2">
+              <span className="mt-0.5 text-primary">
+                <Icon name="checkCircle" size={17} />
               </span>
-              <span>Cierra sesión en la intranet UCSS antes de continuar</span>
+              <span>Cierra sesión en intranet antes de ingresar</span>
             </li>
 
-            <li className="lf-info-item">
-              <span className="lf-info-bullet">
-                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
+            <li className="flex items-start gap-2">
+              <span className="mt-0.5 text-primary">
+                <Icon name="checkCircle" size={17} />
               </span>
               <span>
-                Tus credenciales <strong>no se almacenan</strong> en ningún servidor — verificarlo en el{' '}
+                Tus credenciales nunca se guardan —{' '}
                 <a
                   href="https://github.com/Soviet117/Promedios-UCSS.git"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="lf-link"
+                  className="text-primary underline"
                 >
-                  código fuente
-                </a> del proyecto Open Source
+                  Código Open Source
+                </a>
               </span>
             </li>
 
-            <li className="lf-info-item">
-              <span className="lf-info-bullet">
-                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
+            <li className="flex items-start gap-2">
+              <span className="mt-0.5 text-primary">
+                <Icon name="checkCircle" size={17} />
               </span>
               <span>
-                Si tienes sugerencias o críticas constructivas {' '}
+                Sugerencias:
                 <a
-                  href="#"
+                  href="mailto:adixontisg31@gmail.com"
                   onClick={handleEmailLinkClick}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="lf-link"
+                  className="flex min-h-11 w-fit items-center break-all text-primary underline"
                 >
                   adixontisg31@gmail.com
                 </a>
               </span>
             </li>
-
-            <li className="lf-info-item">
-              <span className="lf-info-bullet">
-                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-              </span>
-              <span>
-                Versión actual: <span className="lf-mono">v{APP_VERSION}</span>
-              </span>
-            </li>
-
           </ul>
 
-          <div className="mt-4">
-            <PwaInstallButton className="w-full" />
-          </div>
-        </div>
+          <PwaInstallButton className="mt-3 w-fit border-[#8bb9e5]!" />
 
-        {/* RIGHT: Form */}
-        <div className="lf-panel lf-panel-form">
-          <div className="lf-form-header">
-            <div className="lf-form-icon">
-              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
-            </div>
-            <div>
-              <div className="lf-form-title">Acceso Intranet UCSS</div>
-              <div className="lf-form-sub">Ingresa con tus credenciales universitarias</div>
-            </div>
-          </div>
-
-          {error && (
-            <div className="lf-error">
-              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
-              </svg>
-              <span>{error}</span>
-            </div>
-          )}
-
-          <div className="lf-form-body">
-            <LoginFormReal
-              cargando={cargando}
-              usuario={usuario}
-              password={password}
-              onUsuarioChange={onUsuarioChange}
-              onPasswordChange={onPasswordChange}
-              onSubmit={handleSubmit}
-            />
-          </div>
-        </div>
+          <p className="mt-4 text-sm text-muted">
+            <b>v{APP_VERSION}</b> · Herramienta no oficial
+          </p>
+        </aside>
       </div>
-    </div>
+    </main>
   );
 }

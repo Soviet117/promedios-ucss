@@ -1,9 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Icon } from '../Icon';
+import { PRIMARY_BTN_CLASS } from '../Brand';
 
 interface LoginFormRealProps {
   cargando: boolean;
+  error: string | null;
   usuario: string;
   password: string;
   onUsuarioChange: (usuario: string) => void;
@@ -11,14 +14,19 @@ interface LoginFormRealProps {
   onSubmit: (e: React.FormEvent) => Promise<void>;
 }
 
+const INPUT_CLASS =
+  'min-h-12 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink placeholder:text-muted focus:border-primary';
+
 export default function LoginFormReal({
   cargando,
+  error,
   usuario,
   password,
   onUsuarioChange,
   onPasswordChange,
-  onSubmit
+  onSubmit,
 }: LoginFormRealProps) {
+  const [showPassword, setShowPassword] = useState(false);
   const [mostrarAdvertencia, setMostrarAdvertencia] = useState(false);
 
   useEffect(() => {
@@ -33,62 +41,73 @@ export default function LoginFormReal({
 
     return () => clearTimeout(timer);
   }, [cargando]);
+
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">
-          Usuario
-        </label>
+    <form className="mt-6 grid gap-4" onSubmit={onSubmit}>
+      <label className="grid gap-1.5 text-sm font-semibold">
+        Usuario
         <input
           type="text"
           value={usuario}
           onChange={(e) => onUsuarioChange(e.target.value)}
-          className="w-full px-4 py-2 border border-gray-300 text-black rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-          placeholder="Ej: 2023102302"
+          className={INPUT_CLASS}
+          placeholder="Ej.: 2023102302"
+          autoComplete="username"
           required
           disabled={cargando}
         />
-      </div>
+      </label>
 
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">
-          Contraseña
-        </label>
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => onPasswordChange(e.target.value)}
-          className="w-full px-4 py-2 border border-gray-300 text-black rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-          placeholder="Tu contraseña de intranet"
-          required
-          disabled={cargando}
-        />
-      </div>
+      <label className="grid gap-1.5 text-sm font-semibold">
+        Contraseña
+        <span className="relative">
+          <input
+            type={showPassword ? 'text' : 'password'}
+            value={password}
+            onChange={(e) => onPasswordChange(e.target.value)}
+            className={`${INPUT_CLASS} pr-12`}
+            placeholder="Tu contraseña de intranet"
+            autoComplete="current-password"
+            required
+            disabled={cargando}
+          />
+          <button
+            type="button"
+            aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            aria-pressed={showPassword}
+            disabled={cargando}
+            className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-lg text-muted hover:text-primary"
+            onClick={() => setShowPassword((prev) => !prev)}
+          >
+            <Icon name="eye" size={18} />
+          </button>
+        </span>
+      </label>
 
-      {cargando ? (
-        <div className="lf-progress-container flex flex-col gap-3">
-          <div className="lf-progress-text">Obteniendo notas desde intranet</div>
-          <div className="lf-progress-bar-track">
-            <div className="lf-progress-bar-fill"></div>
-          </div>
+      {error && (
+        <p role="alert" className="rounded-lg bg-[#fff1f2] p-3 text-sm text-danger">
+          {error}
+        </p>
+      )}
+
+      <button type="submit" className={PRIMARY_BTN_CLASS} disabled={cargando}>
+        {cargando ? 'Obteniendo notas…' : 'Obtener mis notas'}
+        <Icon name="arrow" size={17} />
+      </button>
+
+      {cargando && (
+        <div className="grid gap-2">
+          <progress
+            aria-label="Obteniendo notas desde la intranet UCSS"
+            className="h-2 w-full accent-primary"
+          />
           {mostrarAdvertencia && (
-            <div className="text-sm text-amber-600 bg-amber-50 p-3 rounded-md border border-amber-200 mt-2 text-left">
-              <span className="font-semibold block mb-1">Aviso de conexión:</span>
-              La intranet de la UCSS o el servidor está tardando más de lo normal. <strong>Si demora demasiado, por favor recarga la página.</strong>
-            </div>
+            <p className="rounded-lg border border-[#fde68a] bg-[#fffbeb] p-3 text-xs text-[#92400e]">
+              La intranet o el servidor está tardando más de lo habitual.{' '}
+              <b>Si demora demasiado, recarga la página.</b>
+            </p>
           )}
         </div>
-      ) : (
-        <button
-          type="submit"
-          disabled={cargando}
-          className={`w-full py-3 px-4 rounded-lg font-medium transition ${cargando
-              ? 'bg-gray-400 cursor-not-allowed'
-              : 'bg-blue-600 hover:bg-blue-700 text-white'
-            }`}
-        >
-          Obtener mis notas
-        </button>
       )}
     </form>
   );
