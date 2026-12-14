@@ -1,5 +1,8 @@
 export type ModoCalculo = 'ninguno' | 'habilitadas' | 'publicadas';
 
+export type CampoNotaPrincipalEditable = 'EC' | 'E1' | 'E2' | 'E3' | 'EF';
+export type CampoNotaEditable = CampoNotaPrincipalEditable | `EC${number}`;
+
 export interface NotasPrincipales {
   EC?: string;
   E1?: string;
@@ -7,6 +10,31 @@ export interface NotasPrincipales {
   E3?: string;
   EF?: string;
   PF?: string;
+}
+
+export interface EdicionesCurso {
+  notasPrincipales?: Partial<Record<CampoNotaPrincipalEditable, string>>;
+  evaluacionesContinuas?: Record<string, string>;
+}
+
+export type EstadoPrediccion =
+  | 'inactivo'
+  | 'alcanzable'
+  | 'ya_aprobado'
+  | 'inalcanzable';
+
+export interface PrediccionCurso {
+  activo: boolean;
+  estado: EstadoPrediccion;
+  modo: 'e3_y_ef' | 'solo_ef' | 'ninguno';
+  ecPublicadasUsada: string;
+  puntosAcumulados: number;
+  puntosFaltantes: number;
+  notaParejaDecimal?: string;
+  e3Sugerido?: number;
+  efSugerido?: number;
+  pfProyectado?: string;
+  pfMaximoPosible?: string;
 }
 
 export interface Curso {
@@ -24,6 +52,7 @@ export interface Curso {
     ecCalculado?: boolean;
     pfCalculado?: boolean;
   };
+  notasEditadas?: Record<string, boolean>;
 }
 
 export interface ResultadoCalculo {
