@@ -1,13 +1,43 @@
 'use client';
-import { Curso, ModoCalculo } from '../types';
+import { useEffect, useState } from 'react';
+import { CampoNotaEditable, Curso, ModoCalculo, PrediccionCurso } from '../types';
 import CursoCard from './CursoCard';
 
 interface CursosGridProps {
   cursos: Curso[];
   modoCalculo: ModoCalculo;
+  prediccionesPorCurso?: Record<string, PrediccionCurso>;
+  onEditGrade?: (cursoId: string, campo: CampoNotaEditable, valor: string) => void;
+  onRestaurarCurso?: (cursoId: string) => void;
+  onSimularPrediccion?: (cursoId: string, e3?: number, ef?: number) => void;
 }
 
-export default function CursosGrid({ cursos, modoCalculo }: CursosGridProps) {
+const NOOP = () => {};
+
+export default function CursosGrid({
+  cursos,
+  modoCalculo,
+  prediccionesPorCurso = {},
+  onEditGrade = NOOP,
+  onRestaurarCurso = NOOP,
+  onSimularPrediccion = NOOP,
+}: CursosGridProps) {
+  const [activeCellId, setActiveCellId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!activeCellId) return;
+
+    const handlePointerDownOutside = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target?.closest('[data-editable-cell="true"]')) {
+        setActiveCellId(null);
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDownOutside);
+    return () => document.removeEventListener('pointerdown', handlePointerDownOutside);
+  }, [activeCellId]);
+
   if (cursos.length === 0) {
     return (
       <div className="text-center py-12">
@@ -37,7 +67,14 @@ export default function CursosGrid({ cursos, modoCalculo }: CursosGridProps) {
           evaluacionesContinuas={curso.evaluacionesContinuas}
           cantidadContinuas={curso.cantidadContinuas}
           notasCalculadas={curso.notasCalculadas}
+          notasEditadas={curso.notasEditadas}
           modoCalculo={modoCalculo}
+          prediccion={prediccionesPorCurso[curso.id]}
+          activeCellId={activeCellId}
+          onArmCell={setActiveCellId}
+          onEditGrade={onEditGrade}
+          onRestaurarCurso={onRestaurarCurso}
+          onSimularPrediccion={onSimularPrediccion}
         />
       ))}
     </div>
