@@ -10,6 +10,8 @@ interface DashboardHeaderProps {
   onLogout: () => void;
   modoCalculo: ModoCalculo;
   onModoCalculoChange: (modo: ModoCalculo) => void;
+  hayEdicionesActivas?: boolean;
+  onRestaurarTodo?: () => void;
 }
 
 export default function DashboardHeader({
@@ -17,7 +19,9 @@ export default function DashboardHeader({
   cursos,
   onLogout,
   modoCalculo,
-  onModoCalculoChange
+  onModoCalculoChange,
+  hayEdicionesActivas = false,
+  onRestaurarTodo,
 }: DashboardHeaderProps) {
   const { promedioPonderado, creditosTotales, cursosAprobados, cursosDesaprobados } = useMemo(
     () => ({
@@ -57,9 +61,24 @@ export default function DashboardHeader({
 
       {/* Selectores de modo de cálculo */}
       <div className="mb-6 bg-[#111820] border border-[rgba(0,170,210,0.14)] rounded p-5">
-        <div className="flex items-center gap-2 mb-4">
-          <div className="w-1 h-4 bg-[#00aad2]"></div>
-          <h3 className="text-sm font-medium text-[#d0eaf4] uppercase tracking-wider">Modo de Cálculo</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div className="flex items-center gap-2">
+            <div className="w-1 h-4 bg-[#00aad2]"></div>
+            <h3 className="text-sm font-medium text-[#d0eaf4] uppercase tracking-wider">Modo de Cálculo</h3>
+          </div>
+          {hayEdicionesActivas && onRestaurarTodo ? (
+            <button
+              type="button"
+              onClick={onRestaurarTodo}
+              className="px-3 py-1 rounded bg-[rgba(0,170,210,0.1)] border border-[rgba(0,170,210,0.35)] text-[#5ac8e4] hover:bg-[rgba(0,170,210,0.18)] hover:text-[#d0eaf4] text-xs font-mono transition-colors cursor-pointer"
+            >
+              Restaurar notas originales
+            </button>
+          ) : (
+            <span className="text-[11px] font-mono text-[#3d6070]">
+              Tip: pasa el cursor o toca cualquier nota para simular cambios
+            </span>
+          )}
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
