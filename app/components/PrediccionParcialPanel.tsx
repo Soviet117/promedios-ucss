@@ -1,6 +1,7 @@
 'use client';
 
 import type { PrediccionCurso } from '../types';
+import { Icon } from './Icon';
 
 interface PrediccionParcialPanelProps {
   prediccion: PrediccionCurso;
@@ -15,76 +16,67 @@ export default function PrediccionParcialPanel({
     return null;
   }
 
+  const reached = prediccion.estado === 'ya_aprobado';
+  const impossible = prediccion.estado === 'inalcanzable';
+  const title = reached
+    ? 'Ya aprobaste'
+    : impossible
+      ? 'Inalcanzable'
+      : prediccion.modo === 'solo_ef'
+        ? 'Solo falta EF'
+        : 'Predictor post-parcial 2';
+
   return (
-    <div className="mt-3 p-3 rounded-lg bg-[#0b1118] border border-[rgba(0,170,210,0.28)]">
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <span className="text-[11px] font-mono uppercase tracking-wider text-[#00aad2]">
-          {'>'} Predicción para aprobar (≥ 10.50)
-        </span>
-        <span className="text-[11px] font-mono text-[#7aa3b4] bg-[rgba(0,170,210,0.08)] border border-[rgba(0,170,210,0.18)] px-2 py-0.5 rounded">
-          EC pub: {prediccion.ecPublicadasUsada}
-        </span>
+    <div className="rounded-xl border border-[#c7e0f7] bg-[#f2f8fd] p-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="flex min-w-0 items-start gap-2.5">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-active text-primary">
+            <Icon name="target" size={17} />
+          </span>
+          <div>
+            <div className="text-sm font-bold text-[#174779]">{title}</div>
+            <div className="mt-0.5 text-sm text-muted">
+              Base EC publicadas: <b className="text-ink">{prediccion.ecPublicadasUsada}</b>
+            </div>
+          </div>
+        </div>
+
+        {reached ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#ecfdf5] px-2.5 py-1 text-[12px] font-bold text-success">
+            <Icon name="check" size={14} /> Meta alcanzada
+          </span>
+        ) : (
+          !impossible && (
+            <div className="flex gap-1.5">
+              {prediccion.modo === 'e3_y_ef' && prediccion.e3Sugerido !== undefined && (
+                <span className="rounded-md bg-active px-2 py-1 text-sm font-bold text-primary">
+                  E3: {prediccion.e3Sugerido}
+                </span>
+              )}
+              {prediccion.efSugerido !== undefined && (
+                <span className="rounded-md bg-active px-2 py-1 text-sm font-bold text-primary">
+                  EF: {prediccion.efSugerido}
+                </span>
+              )}
+            </div>
+          )
+        )}
       </div>
 
-      {prediccion.estado === 'alcanzable' && prediccion.modo === 'e3_y_ef' && (
-        <div className="space-y-2">
-          <p className="text-xs text-[#7aa3b4]">
-            Con tu <span className="text-[#d0eaf4]">Parcial 2</span> y tus continuas publicadas, necesitas mínimo:
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="px-2.5 py-1 rounded bg-[#111820] border border-[rgba(0,170,210,0.22)] text-xs font-mono">
-              <span className="text-[#7aa3b4]">E3: </span>
-              <span className="text-[#4ec9b0] font-bold">{prediccion.e3Sugerido}</span>
-            </div>
-            <div className="px-2.5 py-1 rounded bg-[#111820] border border-[rgba(0,170,210,0.22)] text-xs font-mono">
-              <span className="text-[#7aa3b4]">EF: </span>
-              <span className="text-[#4ec9b0] font-bold">{prediccion.efSugerido}</span>
-            </div>
-            <span className="text-[11px] font-mono text-[#3d6070]">
-              (PF {prediccion.pfProyectado} • parejo {prediccion.notaParejaDecimal})
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => onSimularNotas(prediccion.e3Sugerido, prediccion.efSugerido)}
-            className="mt-1 px-2.5 py-1 rounded bg-[rgba(0,170,210,0.1)] border border-[rgba(0,170,210,0.35)] text-[#5ac8e4] hover:bg-[rgba(0,170,210,0.18)] hover:text-[#d0eaf4] text-[11px] font-mono transition-colors cursor-pointer"
-          >
-            Simular estas notas en tabla
-          </button>
-        </div>
+      {!reached && !impossible && (
+        <button
+          type="button"
+          className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-active px-2 text-sm font-semibold text-primary transition-colors hover:bg-[#d2e8f6]"
+          onClick={() => onSimularNotas(prediccion.e3Sugerido, prediccion.efSugerido)}
+        >
+          Simular estas notas en tabla <Icon name="arrow" size={16} />
+        </button>
       )}
 
-      {prediccion.estado === 'alcanzable' && prediccion.modo === 'solo_ef' && (
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="px-2.5 py-1 rounded bg-[#111820] border border-[rgba(0,170,210,0.22)] text-xs font-mono">
-              <span className="text-[#7aa3b4]">EF mínimo: </span>
-              <span className="text-[#4ec9b0] font-bold">{prediccion.efSugerido}</span>
-            </div>
-            <span className="text-[11px] font-mono text-[#3d6070]">
-              (PF proyectado {prediccion.pfProyectado})
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => onSimularNotas(undefined, prediccion.efSugerido)}
-            className="px-2.5 py-1 rounded bg-[rgba(0,170,210,0.1)] border border-[rgba(0,170,210,0.35)] text-[#5ac8e4] hover:bg-[rgba(0,170,210,0.18)] hover:text-[#d0eaf4] text-[11px] font-mono transition-colors cursor-pointer"
-          >
-            Simular EF en tabla
-          </button>
-        </div>
-      )}
-
-      {prediccion.estado === 'ya_aprobado' && (
-        <p className="text-xs text-[#4ec9b0]">
-          Ya aseguraste ≥ 10.50 con lo acumulado hasta ahora ({prediccion.pfProyectado}) usando tus continuas publicadas.
-        </p>
-      )}
-
-      {prediccion.estado === 'inalcanzable' && (
-        <p className="text-xs text-amber-300/90 leading-relaxed">
-          Con tu EC publicada actual ({prediccion.ecPublicadasUsada}), sacando 20 en lo pendiente alcanzarías{' '}
-          <span className="font-mono font-bold">{prediccion.pfMaximoPosible}</span>. Necesitas subir tus próximas continuas.
+      {impossible && (
+        <p className="mt-2 text-sm text-muted">
+          Con lo acumulado hasta ahora, ni con 20 se alcanza 10.50 (máximo{' '}
+          <b className="text-ink">{prediccion.pfMaximoPosible}</b>).
         </p>
       )}
     </div>

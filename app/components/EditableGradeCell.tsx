@@ -1,186 +1,181 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { Icon } from './Icon';
 
 interface EditableGradeCellProps {
-  cellId: string;
+  cellId?: string;
   label: string;
   displayValue: string;
   rawEditableValue: string;
   isCalculated?: boolean;
   isEdited?: boolean;
-  isArmed: boolean;
-  onArmCell: (cellId: string | null) => void;
+  isArmed?: boolean;
+  onArmCell?: (cellId: string | null) => void;
   onChangeGrade: (newValue: string) => void;
-  valueColorClass: string;
+  valueColorClass?: string;
   bgClassName?: string;
 }
 
-const VALID_INPUT_REGEX = /^\d{0,2}(\.\d{0,2})?$/;
+const PASSING_GRADE = 10.5;
 
-function isValidGradeString(val: string): boolean {
-  if (val === '') return true;
-  if (!VALID_INPUT_REGEX.test(val)) return false;
-  const num = Number.parseFloat(val);
-  return Number.isFinite(num) && num >= 0 && num <= 20;
+function parseNumeric(val: string): number | null {
+  const clean = val.trim().replace(',', '.');
+  if (!clean || clean === '--' || clean === '—' || clean.toUpperCase() === 'N/A' || clean.toUpperCase() === 'NP') {
+    return null;
+  }
+  const num = Number(clean);
+  return Number.isFinite(num) ? num : null;
+}
+
+function formatDisplay(displayValue: string, isCalculated: boolean): { text: string; empty: boolean } {
+  if (isCalculated) return { text: '0.0', empty: true };
+  const num = parseNumeric(displayValue);
+  if (num === null) return { text: '—', empty: true };
+  return { text: num.toFixed(2), empty: false };
 }
 
 export default function EditableGradeCell({
-  cellId,
   label,
   displayValue,
   rawEditableValue,
   isCalculated = false,
   isEdited = false,
-  isArmed,
-  onArmCell,
   onChangeGrade,
-  valueColorClass,
-  bgClassName = '',
 }: EditableGradeCellProps) {
-  const [isHovered, setIsHovered] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
-  const [draft, setDraft] = useState(rawEditableValue);
-  const previousValueRef = useRef(rawEditableValue);
-  const lastTouchTimeRef = useRef(0);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [stage, setStage] = useState<'idle' | 'ready' | 'editing'>('idle');
+  const [entry, setEntry] = useState('');
+  const [invalid, setInvalid] = useState(false);
+  const cancelRef = useRef(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
-  const openEditor = () => {
-    previousValueRef.current = rawEditableValue;
-    setDraft(rawEditableValue);
-    setIsEditing(true);
-    setIsHovered(false);
-    onArmCell(null);
-  };
+  const numericGrade = parseNumeric(displayValue);
+  const { text, empty } = formatDisplay(displayValue, isCalculated);
 
-  useEffect(() => {
-    if (isEditing && inputRef.current) {
-      inputRef.current.focus();
-      inputRef.current.select();
+  const finish = () => {
+    if (cancelRef.current) {
+      cancelRef.current = false;
+      return;
     }
-  }, [isEditing]);
-
-  const handleTouchStart = () => {
-    lastTouchTimeRef.current = Date.now();
-  };
-
-  const handlePointerEnter = (e: React.PointerEvent<HTMLTableCellElement>) => {
-    if (e.pointerType === 'mouse' && !isEditing) {
-      setIsHovered(true);
-    }
-  };
-
-  const handlePointerLeave = (e: React.PointerEvent<HTMLTableCellElement>) => {
-    if (e.pointerType === 'mouse') {
-      setIsHovered(false);
-    }
-  };
-
-  const handleCellClick = () => {
-    if (isEditing) return;
-
-    const isRecentTouch = Date.now() - lastTouchTimeRef.current < 600;
-    const supportsHover =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-
-    // En PC con hover ya visible sobre "Editar", clic abre directo el input
-    if (supportsHover && isHovered && !isRecentTouch) {
-      openEditor();
+    const trimmed = entry.trim().replace(',', '.');
+    if (trimmed === '') {
+      onChangeGrade('');
+      setStage('idle');
       return;
     }
 
-    // En celular / PWA (o toque sin hover previo), muestra primero el botón "Editar"
-    onArmCell(isArmed ? null : cellId);
-  };
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const normalized = e.target.value.replace(',', '.').trim();
-    if (!isValidGradeString(normalized)) return;
-
-    setDraft(normalized);
-
-    if (normalized === '' || !normalized.endsWith('.')) {
-      onChangeGrade(normalized);
+    const parsed = Number(trimmed);
+    if (!Number.isFinite(parsed) || parsed < 0 || parsed > 20) {
+      setInvalid(true);
+      return;
     }
+
+    const rounded = Math.round((parsed + 1e-8) * 100) / 100;
+    onChangeGrade(String(rounded));
+    setStage('idle');
   };
 
-  const commitAndClose = () => {
-    const clean = draft.endsWith('.') ? draft.slice(0, -1) : draft;
-    if (isValidGradeString(clean)) {
-      onChangeGrade(clean);
-    }
-    setIsEditing(false);
-    setIsHovered(false);
-    onArmCell(null);
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      commitAndClose();
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      onChangeGrade(previousValueRef.current);
-      setIsEditing(false);
-      setIsHovered(false);
-      onArmCell(null);
-    }
-  };
-
-  const showEditTrigger = !isEditing && (isHovered || isArmed);
+  if (stage === 'editing') {
+    return (
+      <div className="flex h-[50px] items-center px-0.5">
+        <input
+          autoFocus
+          aria-label={`Editar ${label} de 0 a 20`}
+          aria-invalid={invalid}
+          title={invalid ? 'Escribe una nota de 0 a 20' : undefined}
+          className={`h-11 w-full min-w-0 rounded-md border-2 bg-white px-0.5 text-center text-sm font-bold tabular-nums outline-none ${
+            invalid ? 'border-danger text-danger' : 'border-primary text-primary'
+          }`}
+          inputMode="decimal"
+          value={entry}
+          onFocus={(e) => e.currentTarget.select()}
+          onChange={(e) => {
+            const val = e.target.value;
+            setEntry(val);
+            setInvalid(false);
+            const normalized = val.trim().replace(',', '.');
+            if (normalized === '') {
+              onChangeGrade('');
+              return;
+            }
+            if (!normalized.endsWith('.')) {
+              const num = Number(normalized);
+              if (Number.isFinite(num) && num >= 0 && num <= 20) {
+                onChangeGrade(String(Math.round((num + 1e-8) * 100) / 100));
+              }
+            }
+          }}
+          onBlur={finish}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              finish();
+              requestAnimationFrame(() => triggerRef.current?.focus());
+            }
+            if (e.key === 'Escape') {
+              cancelRef.current = true;
+              onChangeGrade(rawEditableValue);
+              e.currentTarget.blur();
+              setStage('idle');
+              requestAnimationFrame(() => triggerRef.current?.focus());
+            }
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
-    <td
-      data-editable-cell="true"
-      onTouchStart={handleTouchStart}
-      onPointerEnter={handlePointerEnter}
-      onPointerLeave={handlePointerLeave}
-      onClick={handleCellClick}
-      title={`Editar nota de ${label}`}
-      className={`border border-[rgba(0,170,210,0.14)] py-2 px-1.5 text-sm text-center font-bold align-middle transition-colors select-none cursor-pointer ${
-        isEditing
-          ? 'bg-[rgba(0,170,210,0.12)] border-[#00aad2]'
-          : showEditTrigger
-            ? 'bg-[rgba(0,170,210,0.08)]'
-            : bgClassName
+    <button
+      ref={triggerRef}
+      type="button"
+      aria-label={`Editar ${label}: ${text}${isEdited ? ', simulada' : ''}`}
+      onBlur={() => setStage('idle')}
+      onClick={() => {
+        if (stage === 'idle' && window.matchMedia('(hover: none), (pointer: coarse)').matches) {
+          setStage('ready');
+          return;
+        }
+        const rawNum = parseNumeric(rawEditableValue);
+        setEntry(rawNum === null || isCalculated ? '' : String(rawNum));
+        setInvalid(false);
+        setStage('editing');
+      }}
+      className={`group relative flex h-[50px] w-full flex-col items-center justify-center rounded-[4px] text-sm font-bold tabular-nums hover:bg-active focus-visible:z-10 ${
+        stage === 'ready' ? 'bg-active' : ''
+      } ${
+        empty || numericGrade === null
+          ? 'text-muted'
+          : numericGrade < PASSING_GRADE
+            ? 'text-danger'
+            : 'text-ink'
       }`}
     >
-      {isEditing ? (
-        <input
-          ref={inputRef}
-          type="text"
-          inputMode="decimal"
-          aria-label={`Nota ${label}`}
-          value={draft}
-          onChange={handleInputChange}
-          onBlur={commitAndClose}
-          onKeyDown={handleKeyDown}
-          onClick={(e) => e.stopPropagation()}
-          placeholder="0-20"
-          className="w-12 mx-auto block bg-[#0b1118] border border-[#00aad2] rounded px-1 py-0.5 text-center text-sm font-mono text-[#d0eaf4] outline-none"
+      {empty && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-1 rounded border border-dashed border-line"
         />
-      ) : showEditTrigger ? (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            openEditor();
-          }}
-          className="px-2 py-0.5 rounded bg-[rgba(0,170,210,0.16)] border border-[rgba(0,170,210,0.45)] text-[#5ac8e4] hover:text-[#d0eaf4] text-[11px] font-mono font-medium cursor-pointer"
-        >
-          Editar
-        </button>
-      ) : (
-        <div className={valueColorClass}>
-          <span>{displayValue}</span>
-          {isEdited ? (
-            <div className="text-[10px] font-mono text-[#00aad2] font-normal">edit</div>
-          ) : (
-            isCalculated && <div className="text-xs text-[#3d6070]">calc</div>
-          )}
-        </div>
       )}
-    </td>
+      <span className={stage === 'ready' ? 'invisible' : 'group-hover:invisible'}>
+        {text}
+        {isEdited || isCalculated ? (
+          <span
+            className={`block text-[12px] leading-3 ${isEdited ? 'text-primary' : 'text-muted'}`}
+          >
+            {isEdited ? 'edit' : 'calc'}
+          </span>
+        ) : null}
+      </span>
+      <span
+        className={`absolute inset-0 items-center justify-center gap-0.5 font-semibold tracking-tight text-primary ${
+          stage === 'ready' ? 'flex' : 'hidden group-hover:flex'
+        }`}
+      >
+        <span className="hidden sm:inline">
+          <Icon name="edit" size={12} />
+        </span>
+        Editar
+      </span>
+    </button>
   );
 }
