@@ -1,24 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Sans, DM_Mono } from "next/font/google";
+import { Inter } from "next/font/google";
 import PwaRegistrar from "./components/PwaRegistrar";
 import "./globals.css";
 
-const dmSans = DM_Sans({
-  variable: "--font-dm-sans",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
-  display: "swap",
-});
-
-const dmMono = DM_Mono({
-  variable: "--font-dm-mono",
-  subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: ["400", "500", "600", "700", "800"],
   display: "swap",
 });
 
 export const viewport: Viewport = {
-  themeColor: "#0b1118",
+  themeColor: "#EEF3F8",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -28,16 +21,17 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "Promedios UCSS",
   description:
-    "Calculadora rápida del promedio ponderado y evaluaciones continuas para estudiantes de la UCSS.",
+    "Consulta y simula tus notas con Promedios UCSS. Herramienta no oficial.",
   applicationName: "Promedios UCSS",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
     title: "Promedios UCSS",
   },
   icons: {
     icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
       { url: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" },
       { url: "/icons/icon-512x512.png", sizes: "512x512", type: "image/png" },
     ],
@@ -54,7 +48,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es">
-      <body className={`${dmSans.variable} ${dmMono.variable} antialiased`}>
+      <body className={`${inter.variable} antialiased`}>
         <PwaRegistrar />
         {children}
       </body>
