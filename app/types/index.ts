@@ -21,6 +21,7 @@ export interface EdicionesCurso {
 export type EstadoPrediccion =
   | 'inactivo'
   | 'alcanzable'
+  | 'pendiente_continuas'
   | 'ya_aprobado'
   | 'inalcanzable';
 
@@ -30,6 +31,8 @@ export interface PrediccionCurso {
   modo: 'e3_y_ef' | 'solo_ef' | 'ninguno';
   ecPublicadasUsada: string;
   puntosAcumulados: number;
+  puntosAsegurados?: number;
+  continuasPendientes?: number;
   puntosFaltantes: number;
   notaParejaDecimal?: string;
   e3Sugerido?: number;

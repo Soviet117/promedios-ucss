@@ -234,18 +234,26 @@ describe('calcularPrediccionPostParcial2 — candado en E2 y predicción con EC 
     expect(pred.pfProyectado).toBe('10.60');
   });
 
-  it('detecta estados ya_aprobado e inalcanzable', () => {
-    const yaAprobado = crearCursoBase({
-      notasPrincipales: { EC: '', E1: '19', E2: '20', E3: '', EF: '', PF: '' },
-      evaluacionesContinuas: { EC1: '20', EC2: '20' },
+  it('detecta estados pendiente_continuas, ya_aprobado e inalcanzable', () => {
+    // Caso real de la captura: EC1=18, EC2=17 (EC3, EC4 vacías), E1=16, E2=18.5, E3=16, EF=''
+    // Con EC pub (17.50) suma 12.00 >= 10.50, pero faltando 2 EC el piso real asegurado es 10.25 (<10.50)
+    const conContinuasPendientes = crearCursoBase({
+      notasPrincipales: { EC: '', E1: '16', E2: '18.50', E3: '16', EF: '', PF: '' },
+      evaluacionesContinuas: { EC1: '18', EC2: '17', EC3: '', EC4: '' },
       cantidadContinuas: 4,
     });
-    // 20*0.2 + 19*0.1 + 20*0.2 = 4 + 1.9 + 4 = 9.90 (falta 0.60) -> con E3 ya publicada 15: 9.9+3 = 12.90
-    const yaAprobadoConE3 = {
-      ...yaAprobado,
-      notasPrincipales: { ...yaAprobado.notasPrincipales, E3: '15' },
-    };
-    expect(calcularPrediccionPostParcial2(yaAprobadoConE3).estado).toBe('ya_aprobado');
+    const predPendiente = calcularPrediccionPostParcial2(conContinuasPendientes);
+    expect(predPendiente.activo).toBe(true);
+    expect(predPendiente.estado).toBe('pendiente_continuas');
+    expect(predPendiente.continuasPendientes).toBe(2);
+    expect(predPendiente.efSugerido).toBe(1);
+
+    const yaAprobado = crearCursoBase({
+      notasPrincipales: { EC: '', E1: '19', E2: '20', E3: '15', EF: '', PF: '' },
+      evaluacionesContinuas: { EC1: '20', EC2: '20', EC3: '20', EC4: '20' },
+      cantidadContinuas: 4,
+    });
+    expect(calcularPrediccionPostParcial2(yaAprobado).estado).toBe('ya_aprobado');
 
     const imposible = crearCursoBase({
       notasPrincipales: { EC: '', E1: '0', E2: '1', E3: '', EF: '', PF: '' },

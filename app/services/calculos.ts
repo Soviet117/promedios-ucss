@@ -122,8 +122,8 @@ export const calcularPromedioPonderado = (cursos: Curso[]): string => {
 
 export const contarCursosDesaprobados = (cursos: Curso[]): number => {
   return cursos.filter((curso) => {
-    const pf = parseFloat(curso.notasPrincipales.PF || curso.promedioFinal || '0');
-    return !isNaN(pf) && pf < 10.50;
+    const pf = parseNotaNumerica(curso.notasPrincipales.PF || curso.promedioFinal);
+    return pf !== null && pf < 10.50;
   }).length;
 };
 
@@ -297,20 +297,62 @@ export const calcularPrediccionPostParcial2 = (cursoOriginal: Curso): Prediccion
   const ecPublicadasUsada = ecNum.toFixed(2);
   const e1Num = parseNotaNumerica(cursoOriginal.notasPrincipales.E1) ?? 0;
 
+  // Evaluar también cuántas continuas habilitadas faltan por publicar y el piso real asegurado
+  const totalHabilitadas = cursoOriginal.cantidadContinuas || 0;
+  let continuasPublicadasCount = 0;
+  for (let i = 1; i <= totalHabilitadas; i++) {
+    if (parseNotaNumerica(cursoOriginal.evaluacionesContinuas[`EC${i}`]) !== null) {
+      continuasPublicadasCount++;
+    }
+  }
+  const continuasPendientes = Math.max(0, totalHabilitadas - continuasPublicadasCount);
+  const ecHabilitadasRes = calcularPromedioEC(cursoOriginal, 'habilitadas');
+  const ecAseguradaNum =
+    continuasPendientes > 0
+      ? (parseNotaNumerica(ecHabilitadasRes.valor) ?? 0)
+      : ecNum;
+
   // Caso A: E3 ya publicada y solo falta EF
   if (e3Num !== null && efNum === null) {
     const puntosAcumulados = ecNum * 0.20 + e1Num * 0.10 + e2Num * 0.20 + e3Num * 0.20;
+    const puntosAsegurados = ecAseguradaNum * 0.20 + e1Num * 0.10 + e2Num * 0.20 + e3Num * 0.20;
     const puntosFaltantes = Math.max(0, NOTA_MINIMA_APROBATORIA - puntosAcumulados);
 
     if (Number(puntosAcumulados.toFixed(2)) >= NOTA_MINIMA_APROBATORIA) {
+      if (continuasPendientes === 0 || Number(puntosAsegurados.toFixed(2)) >= NOTA_MINIMA_APROBATORIA) {
+        return {
+          activo: true,
+          estado: 'ya_aprobado',
+          modo: 'solo_ef',
+          ecPublicadasUsada,
+          puntosAcumulados,
+          puntosAsegurados,
+          continuasPendientes,
+          puntosFaltantes: 0,
+          efSugerido: 0,
+          pfProyectado: puntosAcumulados.toFixed(2),
+        };
+      }
+
+      const faltaAsegurar = Math.max(0, NOTA_MINIMA_APROBATORIA - puntosAsegurados);
+      let efAsegurar = 20;
+      for (let ef = 0; ef <= 20; ef++) {
+        if (Number((puntosAsegurados + ef * 0.30).toFixed(2)) >= NOTA_MINIMA_APROBATORIA) {
+          efAsegurar = ef;
+          break;
+        }
+      }
+
       return {
         activo: true,
-        estado: 'ya_aprobado',
+        estado: 'pendiente_continuas',
         modo: 'solo_ef',
         ecPublicadasUsada,
         puntosAcumulados,
-        puntosFaltantes: 0,
-        efSugerido: 0,
+        puntosAsegurados,
+        continuasPendientes,
+        puntosFaltantes: faltaAsegurar,
+        efSugerido: efAsegurar,
         pfProyectado: puntosAcumulados.toFixed(2),
       };
     }
@@ -355,18 +397,61 @@ export const calcularPrediccionPostParcial2 = (cursoOriginal: Curso): Prediccion
 
   // Caso B: Faltan tanto E3 como EF
   const puntosAcumulados = ecNum * 0.20 + e1Num * 0.10 + e2Num * 0.20;
+  const puntosAsegurados = ecAseguradaNum * 0.20 + e1Num * 0.10 + e2Num * 0.20;
   const puntosFaltantes = Math.max(0, NOTA_MINIMA_APROBATORIA - puntosAcumulados);
 
   if (Number(puntosAcumulados.toFixed(2)) >= NOTA_MINIMA_APROBATORIA) {
+    if (continuasPendientes === 0 || Number(puntosAsegurados.toFixed(2)) >= NOTA_MINIMA_APROBATORIA) {
+      return {
+        activo: true,
+        estado: 'ya_aprobado',
+        modo: 'e3_y_ef',
+        ecPublicadasUsada,
+        puntosAcumulados,
+        puntosAsegurados,
+        continuasPendientes,
+        puntosFaltantes: 0,
+        e3Sugerido: 0,
+        efSugerido: 0,
+        pfProyectado: puntosAcumulados.toFixed(2),
+      };
+    }
+
+    const faltaAsegurar = Math.max(0, NOTA_MINIMA_APROBATORIA - puntosAsegurados);
+    let e3Asegurar = 0;
+    let efAsegurar = 0;
+    let mejorAseg: { e3: number; ef: number; pf: number; maxNota: number; diff: number } | null = null;
+    for (let e3 = 0; e3 <= 20; e3++) {
+      for (let ef = 0; ef <= 20; ef++) {
+        const pf = puntosAsegurados + e3 * 0.20 + ef * 0.30;
+        if (Number(pf.toFixed(2)) < NOTA_MINIMA_APROBATORIA) continue;
+        const cand = { e3, ef, pf, maxNota: Math.max(e3, ef), diff: Math.abs(e3 - ef) };
+        if (
+          !mejorAseg ||
+          cand.maxNota < mejorAseg.maxNota ||
+          (cand.maxNota === mejorAseg.maxNota && cand.pf < mejorAseg.pf - 1e-9) ||
+          (cand.maxNota === mejorAseg.maxNota && Math.abs(cand.pf - mejorAseg.pf) <= 1e-9 && cand.diff < mejorAseg.diff)
+        ) {
+          mejorAseg = cand;
+        }
+      }
+    }
+    if (mejorAseg) {
+      e3Asegurar = mejorAseg.e3;
+      efAsegurar = mejorAseg.ef;
+    }
+
     return {
       activo: true,
-      estado: 'ya_aprobado',
+      estado: 'pendiente_continuas',
       modo: 'e3_y_ef',
       ecPublicadasUsada,
       puntosAcumulados,
-      puntosFaltantes: 0,
-      e3Sugerido: 0,
-      efSugerido: 0,
+      puntosAsegurados,
+      continuasPendientes,
+      puntosFaltantes: faltaAsegurar,
+      e3Sugerido: e3Asegurar,
+      efSugerido: efAsegurar,
       pfProyectado: puntosAcumulados.toFixed(2),
     };
   }
@@ -435,7 +520,7 @@ export const calcularCreditosTotales = (cursos: Curso[]): number => {
 
 export const contarCursosAprobados = (cursos: Curso[]): number => {
   return cursos.filter((curso) => {
-    const pf = parseFloat(curso.notasPrincipales.PF || curso.promedioFinal || '0');
-    return !isNaN(pf) && pf >= 10.5;
+    const pf = parseNotaNumerica(curso.notasPrincipales.PF || curso.promedioFinal);
+    return pf !== null && pf >= 10.5;
   }).length;
 };

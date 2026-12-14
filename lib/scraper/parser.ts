@@ -151,10 +151,10 @@ export function parseCursosFromNotasHtml(html: string): Curso[] {
         notasPrincipales:
           Object.keys(notasPrincipales).length > 0
             ? notasPrincipales
-            : { EC: 'N/A', E1: 'N/A', E2: 'N/A', E3: 'N/A', EF: 'N/A', PF: '0' },
+            : { EC: '', E1: '', E2: '', E3: '', EF: '', PF: '' },
         cantidadContinuas,
         evaluacionesContinuas,
-        promedioFinal: notasPrincipales.PF || '0',
+        promedioFinal: notasPrincipales.PF || '',
       });
     });
 
