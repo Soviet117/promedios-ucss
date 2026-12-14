@@ -106,6 +106,7 @@ describe('lib/scraper/parser.ts', () => {
       creditos: 4,
       tipo: 'Obligatorio',
       docente: 'PEREZ GOMEZ, JUAN',
+      semestre: '2026-2',
       cantidadContinuas: 3,
       promedioFinal: '15.10',
       notasPrincipales: {

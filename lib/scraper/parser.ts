@@ -134,6 +134,7 @@ export function parseCursosFromNotasHtml(html: string): Curso[] {
       if (!nombre) return;
 
       const { codigo, creditos, tipo } = extractCursoMeta($, cursoEl);
+      const semestre = extractSemestre($, cursoEl);
       const docente = extractDocente($, cursoEl);
       const notasPrincipales = extractNotasPrincipales($, cursoEl);
       const { cantidadContinuas, evaluacionesContinuas } = extractEvaluacionesContinuas($, cursoEl);
@@ -146,6 +147,7 @@ export function parseCursosFromNotasHtml(html: string): Curso[] {
         creditos,
         tipo: tipo || 'Regular',
         docente: docente || 'No asignado',
+        ...(semestre ? { semestre } : {}),
         notasPrincipales:
           Object.keys(notasPrincipales).length > 0
             ? notasPrincipales
@@ -170,6 +172,22 @@ export function parseCursosFromNotasHtml(html: string): Curso[] {
   }
 
   return cursosExtraidos;
+}
+
+function extractSemestre(
+  $: cheerio.CheerioAPI,
+  cursoEl: ReturnType<cheerio.CheerioAPI>,
+): string {
+  let semestre = '';
+  cursoEl.find('.css-curso-card-body > p, p').each((_, elem) => {
+    const texto = $(elem).text().trim();
+    const match = texto.match(/semestre:\s*(.+)/i);
+    if (match?.[1]) {
+      semestre = match[1].trim();
+      return false;
+    }
+  });
+  return semestre;
 }
 
 function extractCursoNombre(

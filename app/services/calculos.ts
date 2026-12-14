@@ -172,8 +172,9 @@ export const aplicarEdicionesYCalcular = (
     const tieneContinuasEditadas = Boolean(
       ediciones?.evaluacionesContinuas && Object.keys(ediciones.evaluacionesContinuas).length > 0,
     );
+    const extraContinuas = ediciones?.extraContinuas || 0;
 
-    if (!tienePrincipalesEditadas && !tieneContinuasEditadas) {
+    if (!tienePrincipalesEditadas && !tieneContinuasEditadas && extraContinuas === 0) {
       return actualizarCursosConModoCalculo([cursoOriginal], modoCalculo)[0];
     }
 
@@ -199,8 +200,14 @@ export const aplicarEdicionesYCalcular = (
       }
     }
 
+    const totalContinuas = Math.max(
+      cursoOriginal.cantidadContinuas || 0,
+      (cursoOriginal.cantidadContinuas || 0) + extraContinuas,
+    );
+
     const cursoCombinado: Curso = {
       ...cursoOriginal,
+      cantidadContinuas: totalContinuas,
       notasPrincipales: notasCombinadas,
       evaluacionesContinuas: continuasCombinadas,
     };
@@ -211,8 +218,15 @@ export const aplicarEdicionesYCalcular = (
     if (ediciones?.notasPrincipales?.EC !== undefined) {
       ecValor = ediciones.notasPrincipales.EC;
       ecEsCalculado = false;
-    } else if (modoCalculo === 'habilitadas' || modoCalculo === 'publicadas') {
-      const resEc = calcularPromedioEC(cursoCombinado, modoCalculo);
+    } else if (modoCalculo === 'habilitadas') {
+      const resEc = calcularPromedioEC(
+        { ...cursoCombinado, cantidadContinuas: cursoOriginal.cantidadContinuas },
+        'habilitadas',
+      );
+      ecValor = resEc.valor;
+      ecEsCalculado = resEc.esCalculado;
+    } else if (modoCalculo === 'publicadas') {
+      const resEc = calcularPromedioEC(cursoCombinado, 'publicadas');
       ecValor = resEc.valor;
       ecEsCalculado = resEc.esCalculado;
     } else if (tieneContinuasEditadas) {

@@ -15,6 +15,7 @@ export interface NotasPrincipales {
 export interface EdicionesCurso {
   notasPrincipales?: Partial<Record<CampoNotaPrincipalEditable, string>>;
   evaluacionesContinuas?: Record<string, string>;
+  extraContinuas?: number;
 }
 
 export type EstadoPrediccion =
@@ -44,6 +45,7 @@ export interface Curso {
   creditos: number;
   tipo: string;
   docente: string;
+  semestre?: string;
   notasPrincipales: NotasPrincipales;
   evaluacionesContinuas: Record<string, string>;
   cantidadContinuas?: number;

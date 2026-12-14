@@ -158,6 +158,26 @@ describe('aplicarEdicionesYCalcular — simulación interactiva', () => {
     expect(restaurado[0].notasPrincipales.PF).toBe('13.00');
     expect(restaurado[0].notasEditadas).toBeUndefined();
   });
+
+  it('soporta extraContinuas (+ EC) en modo "publicadas"', () => {
+    const original = crearCursoBase({
+      evaluacionesContinuas: { EC1: '14', EC2: '14' },
+      cantidadContinuas: 2,
+    });
+    const res = aplicarEdicionesYCalcular(
+      [original],
+      {
+        curso_1: {
+          extraContinuas: 1,
+          evaluacionesContinuas: { EC3: '20' },
+        },
+      },
+      'publicadas',
+    );
+    expect(res[0].cantidadContinuas).toBe(3);
+    // (14 + 14 + 20) / 3 = 16.00
+    expect(res[0].notasPrincipales.EC).toBe('16.00');
+  });
 });
 
 describe('calcularPrediccionPostParcial2 — candado en E2 y predicción con EC publicadas', () => {
