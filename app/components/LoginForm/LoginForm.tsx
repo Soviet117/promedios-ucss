@@ -128,14 +128,6 @@ export default function LoginForm({
 
           </ul>
 
-          <div className="lf-warn">
-            <span className="lf-warn-icon">⚠</span>
-            <span>
-              Herramienta <strong>no oficial</strong> de la UCSS.
-              Úsala bajo tu propia responsabilidad.
-            </span>
-          </div>
-
           <div className="mt-4">
             <PwaInstallButton className="w-full" />
           </div>
