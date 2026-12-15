@@ -1,4 +1,5 @@
 import { after, NextRequest, NextResponse } from 'next/server';
+import { logger, maskUsuario } from '@/lib/logger';
 import { obtenerNotasDesdeUCSS } from '@/lib/scraper';
 import { ScraperError } from '@/lib/scraper/errors';
 import { APP_VERSION } from '@/lib/version';
@@ -9,12 +10,23 @@ interface LoginRequestBody {
 }
 
 export async function POST(request: NextRequest) {
+  const requestId = crypto.randomUUID();
+  const startedAt = Date.now();
+  let usuarioMasked = '***';
+
   try {
     const body = (await request.json().catch(() => ({}))) as LoginRequestBody;
     const usuario = typeof body.usuario === 'string' ? body.usuario.trim() : '';
     const password = typeof body.password === 'string' ? body.password.trim() : '';
+    usuarioMasked = maskUsuario(usuario);
 
     if (!usuario || !password) {
+      logger.warn('login.invalid_payload', {
+        requestId,
+        usuario: usuarioMasked,
+        durationMs: Date.now() - startedAt,
+      });
+
       return NextResponse.json(
         {
           success: false,
@@ -37,6 +49,14 @@ export async function POST(request: NextRequest) {
       0,
     );
 
+    logger.info('login.success', {
+      requestId,
+      usuario: usuarioMasked,
+      cantidadCursos: resultado.cantidadCursos,
+      attemptsUsed: resultado.attemptsUsed,
+      durationMs: Date.now() - startedAt,
+    });
+
     return NextResponse.json({
       ...resultado,
       metadata: {
@@ -46,7 +66,24 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error: unknown) {
+    const durationMs = Date.now() - startedAt;
+
     if (error instanceof ScraperError) {
+      const logMeta = {
+        requestId,
+        usuario: usuarioMasked,
+        tipoError: error.code,
+        statusCode: error.statusCode,
+        technicalDetail: error.technicalDetail || error.message,
+        durationMs,
+      };
+
+      if (error.statusCode >= 500) {
+        logger.error('login.failed', logMeta);
+      } else {
+        logger.warn('login.rejected', logMeta);
+      }
+
       return NextResponse.json(
         {
           success: false,
@@ -60,9 +97,12 @@ export async function POST(request: NextRequest) {
     }
 
     const message = error instanceof Error ? error.message : 'Error desconocido';
-    if (process.env.NODE_ENV === 'development') {
-      console.error('Error inesperado en /api/login-ucss:', message);
-    }
+    logger.error('login.unexpected_error', {
+      requestId,
+      usuario: usuarioMasked,
+      message,
+      durationMs,
+    });
 
     return NextResponse.json(
       {

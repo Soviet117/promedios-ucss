@@ -11,7 +11,7 @@ No esta afiliada, respaldada ni autorizada por la Universidad Catolica Sedes
 Sapientiae (UCSS).
 
 
-Novedades de la Version 2.2.1
+Novedades de la Version 2.3.0
 -----------------------------
 
 - Extraccion Ultrarrapida (HTTP/2 Keep-Alive): Se reemplazo Chromium/Puppeteer
@@ -20,6 +20,8 @@ Novedades de la Version 2.2.1
   de consulta de ~25 s a ~1 s.
 - Reconexion Automatica TLS/SSL: Reciclaje del pool HTTP y reintentos
   transparentes ante intermitencias SSL del servidor de la intranet UCSS.
+- Logs Operativos en Vercel: Registro estructurado JSON en Serverless
+  Functions sin exponer credenciales, cookies ni calificaciones.
 - Sin Sleep en Vercel (y compatible con Render): Al eliminar Chromium, el
   proyecto pesa menos de 2 MB en serverless y puede desplegarse nativamente en
   Vercel (donde no se duerme) o en Render usando RENDER=true.

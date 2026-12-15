@@ -1,5 +1,6 @@
 import { CookieJar } from 'tough-cookie';
 import type { Curso } from '@/app/types';
+import { logger } from '@/lib/logger';
 import { ScraperError } from './errors';
 import {
   requestWithJar,
@@ -137,6 +138,18 @@ export async function obtenerNotasDesdeUCSS(
       if (!isRetryableError(error) || attempt === MAX_TRANSIENT_ATTEMPTS) {
         throw error;
       }
+
+      logger.warn('scraper.retry', {
+        attempt,
+        maxAttempts: MAX_TRANSIENT_ATTEMPTS,
+        code: error instanceof ScraperError ? error.code : 'desconocido',
+        technicalDetail:
+          error instanceof ScraperError
+            ? error.technicalDetail || error.message
+            : error instanceof Error
+              ? error.message
+              : 'Error desconocido',
+      });
 
       resetIntranetPool();
       const delayMs = TRANSIENT_BACKOFF_MS[attempt - 1] ?? 900;
