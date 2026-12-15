@@ -29,8 +29,18 @@ const MODOS: Array<{
   description: string;
   icon: IconName;
 }> = [
-  { id: 'habilitadas', label: 'Por habilitadas', description: 'EC vacías = 0.0', icon: 'layers' },
-  { id: 'publicadas', label: 'Por publicadas', description: 'Solo EC publicadas', icon: 'calc' },
+  {
+    id: 'habilitadas',
+    label: 'Por habilitadas',
+    description: 'Evaluaciones continuas vacías = 0.0',
+    icon: 'layers',
+  },
+  {
+    id: 'publicadas',
+    label: 'Por publicadas',
+    description: 'Solo evaluaciones continuas publicadas',
+    icon: 'calc',
+  },
 ];
 
 const STAT_TONE = {
