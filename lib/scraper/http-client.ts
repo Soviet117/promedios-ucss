@@ -19,15 +19,27 @@ const globalForPool = globalThis as unknown as {
 function getIntranetPool(): Pool {
   if (!globalForPool.__ucssPool) {
     globalForPool.__ucssPool = new Pool(UCSS_ORIGIN, {
-      connections: 10,
+      connections: 4,
       pipelining: 1,
-      keepAliveTimeout: 30_000,
-      keepAliveMaxTimeout: 60_000,
+      keepAliveTimeout: 4_000,
+      keepAliveMaxTimeout: 10_000,
       headersTimeout: 12_000,
       bodyTimeout: 12_000,
     });
   }
   return globalForPool.__ucssPool;
+}
+
+/**
+ * Destruye el pool TLS/Keep-Alive actual para descartar sockets obsoletos o dañados
+ * tras errores TLS o congelamiento de funciones serverless.
+ */
+export function resetIntranetPool(): void {
+  const pool = globalForPool.__ucssPool;
+  globalForPool.__ucssPool = undefined;
+  if (pool) {
+    pool.destroy().catch(() => {});
+  }
 }
 
 export interface HttpResponse {
@@ -56,9 +68,22 @@ function storeCookies(jar: CookieJar, setCookieHeader: string | string[] | undef
   }
 }
 
+function extractErrorDetails(error: unknown): string {
+  if (!(error instanceof Error)) return 'Error de red desconocido';
+  const parts = [error.message];
+  const withCode = error as Error & { code?: unknown; cause?: unknown };
+  if (typeof withCode.code === 'string' && withCode.code) {
+    parts.push(withCode.code);
+  }
+  if (withCode.cause instanceof Error && withCode.cause.message) {
+    parts.push(withCode.cause.message);
+  }
+  return parts.filter(Boolean).join(' | ');
+}
+
 function isTimeoutError(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
-  const msg = error.message.toLowerCase();
+  const msg = extractErrorDetails(error).toLowerCase();
   return (
     error.name === 'AbortError' ||
     error.name === 'TimeoutError' ||
@@ -72,20 +97,86 @@ function isTimeoutError(error: unknown): boolean {
 
 function isSslError(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
-  const msg = error.message.toLowerCase();
-  return msg.includes('ssl') || msg.includes('certificate') || msg.includes('tls');
+  const msg = extractErrorDetails(error).toLowerCase();
+  return (
+    msg.includes('ssl') ||
+    msg.includes('certificate') ||
+    msg.includes('tls') ||
+    msg.includes('wrong version number') ||
+    msg.includes('tls_validate_record_header') ||
+    msg.includes('err_ssl')
+  );
+}
+
+function isTransientSocketError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  if (isSslError(error)) return true;
+  const msg = extractErrorDetails(error).toLowerCase();
+  return (
+    msg.includes('und_err_socket') ||
+    msg.includes('econnreset') ||
+    msg.includes('epipe') ||
+    msg.includes('socket hang up') ||
+    msg.includes('other side closed')
+  );
+}
+
+function toTransportError(error: unknown): IntranetTimeoutError | IntranetConnectionError {
+  if (isTimeoutError(error)) {
+    return new IntranetTimeoutError();
+  }
+  const technicalDetail = extractErrorDetails(error);
+  const ssl = isSslError(error);
+  const userMessage = ssl
+    ? 'No se pudo establecer conexión segura con la intranet UCSS.'
+    : 'Error al conectar con la intranet UCSS.';
+  return new IntranetConnectionError(userMessage, ssl, technicalDetail);
+}
+
+const REQUEST_RETRY_DELAY_MS = 150;
+
+async function sendPoolRequest(
+  path: string,
+  method: 'GET' | 'POST' | 'HEAD',
+  headers: Record<string, string>,
+  body: string | undefined,
+  timeoutMs: number,
+) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const pool = getIntranetPool();
+    try {
+      return await pool.request({
+        path,
+        method,
+        headers,
+        body,
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (error) {
+      if (isTimeoutError(error)) {
+        throw new IntranetTimeoutError();
+      }
+      if (attempt === 0 && isTransientSocketError(error)) {
+        resetIntranetPool();
+        await new Promise((resolve) => setTimeout(resolve, REQUEST_RETRY_DELAY_MS));
+        continue;
+      }
+      throw toTransportError(error);
+    }
+  }
+
+  throw new IntranetConnectionError('Error al conectar con la intranet UCSS.');
 }
 
 /**
- * Ejecuta una petición HTTP/2 usando el Pool persistente y el CookieJar efímero del usuario,
- * resolviendo redirecciones 301/302/303 de ASP.NET WebForms dentro del mismo origen UCSS.
+ * Ejecuta una petición HTTP/1.1 Keep-Alive usando el Pool persistente y el CookieJar efímero
+ * del usuario, resolviendo redirecciones 301/302/303 de ASP.NET WebForms dentro del mismo origen UCSS.
  */
 export async function requestWithJar(
   jar: CookieJar,
   initialPath: string,
   options: RequestOptions = {},
 ): Promise<HttpResponse> {
-  const pool = getIntranetPool();
   const maxRedirects = options.maxRedirects ?? 5;
   const timeoutMs = options.timeoutMs ?? 12_000;
 
@@ -107,22 +198,13 @@ export async function requestWithJar(
       requestHeaders.cookie = cookieHeader;
     }
 
-    let response;
-    try {
-      response = await pool.request({
-        path: `${currentUrl.pathname}${currentUrl.search}`,
-        method,
-        headers: requestHeaders,
-        body,
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-    } catch (error) {
-      if (isTimeoutError(error)) {
-        throw new IntranetTimeoutError();
-      }
-      const message = error instanceof Error ? error.message : 'Error de red desconocido';
-      throw new IntranetConnectionError(`Error de conexión con UCSS: ${message}`, isSslError(error));
-    }
+    const response = await sendPoolRequest(
+      `${currentUrl.pathname}${currentUrl.search}`,
+      method,
+      requestHeaders,
+      body,
+      timeoutMs,
+    );
 
     storeCookies(jar, response.headers['set-cookie'], currentUrl.toString());
 
@@ -154,7 +236,17 @@ export async function requestWithJar(
       continue;
     }
 
-    const bodyText = method === 'HEAD' ? '' : await response.body.text();
+    let bodyText = '';
+    if (method !== 'HEAD') {
+      try {
+        bodyText = await response.body.text();
+      } catch (error) {
+        if (isTransientSocketError(error)) {
+          resetIntranetPool();
+        }
+        throw toTransportError(error);
+      }
+    }
     return {
       statusCode,
       url: currentUrl.toString(),
@@ -170,9 +262,9 @@ export async function requestWithJar(
  */
 export async function warmUpIntranetConnection(): Promise<{ ok: boolean; latencyMs: number }> {
   const startedAt = Date.now();
-  const pool = getIntranetPool();
 
   for (let attempt = 0; attempt < 2; attempt++) {
+    const pool = getIntranetPool();
     try {
       const response = await pool.request({
         path: `${UCSS_BASE_PATH}/login/ingresar.aspx`,
@@ -184,7 +276,10 @@ export async function warmUpIntranetConnection(): Promise<{ ok: boolean; latency
       });
       await response.body.dump().catch(() => {});
       return { ok: response.statusCode < 500, latencyMs: Date.now() - startedAt };
-    } catch {
+    } catch (error) {
+      if (isTransientSocketError(error)) {
+        resetIntranetPool();
+      }
       if (attempt === 1) {
         return { ok: false, latencyMs: Date.now() - startedAt };
       }

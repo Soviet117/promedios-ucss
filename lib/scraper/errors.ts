@@ -14,18 +14,21 @@ export class ScraperError extends Error {
   readonly code: ScraperErrorCode;
   readonly statusCode: number;
   readonly sugerencia: string;
+  readonly technicalDetail?: string;
 
   constructor(
     message: string,
     code: ScraperErrorCode,
     statusCode = 500,
     sugerencia = 'Intenta nuevamente en unos segundos.',
+    technicalDetail?: string,
   ) {
     super(message);
     this.name = new.target.name;
     this.code = code;
     this.statusCode = statusCode;
     this.sugerencia = sugerencia;
+    this.technicalDetail = technicalDetail;
   }
 }
 
@@ -77,12 +80,14 @@ export class IntranetConnectionError extends ScraperError {
   constructor(
     message = 'Error al conectar con la intranet UCSS.',
     isSsl = false,
+    technicalDetail?: string,
   ) {
     super(
       message,
       isSsl ? 'conexion_ssl' : 'conexion',
       502,
       'La intranet puede estar experimentando intermitencias. Intenta nuevamente.',
+      technicalDetail,
     );
   }
 }

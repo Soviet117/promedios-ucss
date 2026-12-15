@@ -3,6 +3,7 @@ import type { Curso } from '@/app/types';
 import { ScraperError } from './errors';
 import {
   requestWithJar,
+  resetIntranetPool,
   UCSS_BASE_PATH,
   UCSS_ORIGIN,
 } from './http-client';
@@ -18,6 +19,7 @@ export interface ScrapingResult {
   timestamp: string;
   cantidadCursos: number;
   cursos: Curso[];
+  attemptsUsed: number;
   message: string;
   cleanupSession: () => Promise<void>;
 }
@@ -25,7 +27,8 @@ export interface ScrapingResult {
 const LOGIN_PATH = `${UCSS_BASE_PATH}/login/ingresar.aspx`;
 const NOTAS_PATH = `${UCSS_BASE_PATH}/academico/notas.aspx`;
 const LOGOUT_PATH = `${UCSS_BASE_PATH}/login/salir.aspx`;
-const MAX_TRANSIENT_ATTEMPTS = 2;
+const MAX_TRANSIENT_ATTEMPTS = 4;
+const TRANSIENT_BACKOFF_MS = [250, 500, 900];
 
 function isRetryableError(error: unknown): boolean {
   if (!(error instanceof ScraperError)) return true;
@@ -120,6 +123,7 @@ export async function obtenerNotasDesdeUCSS(
         timestamp: new Date().toISOString(),
         cantidadCursos: cursos.length,
         cursos,
+        attemptsUsed: attempt,
         message: `Se extrajeron ${cursos.length} cursos correctamente.`,
         cleanupSession,
       };
@@ -134,7 +138,9 @@ export async function obtenerNotasDesdeUCSS(
         throw error;
       }
 
-      await new Promise((resolve) => setTimeout(resolve, 350));
+      resetIntranetPool();
+      const delayMs = TRANSIENT_BACKOFF_MS[attempt - 1] ?? 900;
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
   }
 
