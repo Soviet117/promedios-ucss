@@ -20,10 +20,6 @@ const parseNotaNumerica = (valor?: string): number | null => {
 
 // Logica para poder calcular EC según el modo seleccionado
 export const calcularPromedioEC = (curso: Curso, modo: ModoCalculo): ResultadoCalculo => {
-  if (modo === 'ninguno') {
-    return { valor: curso.notasPrincipales.EC || '', esCalculado: false };
-  }
-
   const evaluaciones = curso.evaluacionesContinuas;
   const cantidadHabilitadas = curso.cantidadContinuas || 0;
 
@@ -225,11 +221,7 @@ export const aplicarEdicionesYCalcular = (
       );
       ecValor = resEc.valor;
       ecEsCalculado = resEc.esCalculado;
-    } else if (modoCalculo === 'publicadas') {
-      const resEc = calcularPromedioEC(cursoCombinado, 'publicadas');
-      ecValor = resEc.valor;
-      ecEsCalculado = resEc.esCalculado;
-    } else if (tieneContinuasEditadas) {
+    } else {
       const resEc = calcularPromedioEC(cursoCombinado, 'publicadas');
       ecValor = resEc.valor;
       ecEsCalculado = resEc.esCalculado;

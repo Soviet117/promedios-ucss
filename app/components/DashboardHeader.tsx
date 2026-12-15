@@ -29,7 +29,6 @@ const MODOS: Array<{
   description: string;
   icon: IconName;
 }> = [
-  { id: 'ninguno', label: 'Sin calcular', description: 'Solo notas oficiales', icon: 'file' },
   { id: 'habilitadas', label: 'Por habilitadas', description: 'EC vacías = 0.0', icon: 'layers' },
   { id: 'publicadas', label: 'Por publicadas', description: 'Solo EC publicadas', icon: 'calc' },
 ];
@@ -157,7 +156,7 @@ export default function DashboardHeader({
             Modo de cálculo
           </h2>
 
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
             {MODOS.map((item) => {
               const selected = modoCalculo === item.id;
               return (
@@ -222,9 +221,7 @@ export default function DashboardHeader({
           <StatCard
             icon="chart"
             label="Promedio ponderado"
-            detail={
-              modoCalculo === 'ninguno' ? 'Según PF disponibles' : 'Proyección del semestre'
-            }
+            detail="Proyección del semestre"
             value={promedioPonderado}
             tone="blue"
           />

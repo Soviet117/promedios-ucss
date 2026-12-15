@@ -45,7 +45,7 @@ export default function HomePage() {
   const [cursosOriginales, setCursosOriginales] = useState<Curso[]>([]);
   const [edicionesPorCurso, setEdicionesPorCurso] = useState<Record<string, EdicionesCurso>>({});
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [modoCalculo, setModoCalculo] = useState<ModoCalculo>('ninguno');
+  const [modoCalculo, setModoCalculo] = useState<ModoCalculo>('habilitadas');
 
   // Precalienta el endpoint y el socket TLS/Keep-Alive hacia la intranet al abrir la app
   useEffect(() => {
@@ -205,7 +205,7 @@ export default function HomePage() {
     setEdicionesPorCurso({});
     setIsLoggedIn(false);
     setError(null);
-    setModoCalculo('ninguno');
+    setModoCalculo('habilitadas');
   };
 
   if (!isOnline) {

@@ -1,4 +1,4 @@
-export type ModoCalculo = 'ninguno' | 'habilitadas' | 'publicadas';
+export type ModoCalculo = 'habilitadas' | 'publicadas';
 
 export type CampoNotaPrincipalEditable = 'EC' | 'E1' | 'E2' | 'E3' | 'EF';
 export type CampoNotaEditable = CampoNotaPrincipalEditable | `EC${number}`;

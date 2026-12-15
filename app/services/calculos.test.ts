@@ -39,14 +39,6 @@ const crearCursoBase = (overrides: Partial<Curso> = {}): Curso => ({
 });
 
 describe('calculos.ts — preservación exacta de la lógica de negocio', () => {
-  it('modo "ninguno" devuelve EC publicado sin marcar como calculado', () => {
-    const curso = crearCursoBase();
-    expect(calcularPromedioEC(curso, 'ninguno')).toEqual({
-      valor: '14.00',
-      esCalculado: false,
-    });
-  });
-
   it('modo "habilitadas" divide entre todas las EC habilitadas (vacías = 0)', () => {
     const curso = crearCursoBase();
     expect(calcularPromedioEC(curso, 'habilitadas')).toEqual({

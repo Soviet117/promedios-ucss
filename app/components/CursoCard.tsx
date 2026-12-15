@@ -59,7 +59,7 @@ const CursoCard: FC<CursoCardProps> = ({
   cantidadContinuasBase,
   notasCalculadas,
   notasEditadas,
-  modoCalculo = 'ninguno',
+  modoCalculo = 'habilitadas',
   prediccion,
   onEditGrade,
   onAddExtraEc,
@@ -87,8 +87,7 @@ const CursoCard: FC<CursoCardProps> = ({
             : 'sm:grid-cols-8';
 
   const ecEsCalculada = Boolean(
-    !notasEditadas?.EC &&
-      (notasCalculadas?.ecCalculado || (modoCalculo !== 'ninguno' && notasPrincipales?.EC)),
+    !notasEditadas?.EC && (notasCalculadas?.ecCalculado || notasPrincipales?.EC),
   );
 
   const ecIndices = Array.from({ length: cantidadContinuas }, (_, idx) => idx + 1);

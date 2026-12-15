@@ -11,7 +11,7 @@ No esta afiliada, respaldada ni autorizada por la Universidad Catolica Sedes
 Sapientiae (UCSS).
 
 
-Novedades de la Version 2.3.0
+Novedades de la Version 2.4.0
 -----------------------------
 
 - Extraccion Ultrarrapida (HTTP/2 Keep-Alive): Se reemplazo Chromium/Puppeteer
@@ -31,7 +31,7 @@ Novedades de la Version 2.3.0
 - Privacidad Estricta: Tus credenciales y notas NUNCA se almacenan en bases de
   datos, archivos ni cache del Service Worker (/api/* siempre NetworkOnly,
   CookieJar efimero en memoria por solicitud y cierre de sesion asincrono).
-- 3 Modos de Calculo: Sin calcular, Por habilitadas y Por publicadas,
+- 2 Modos de Calculo: Por habilitadas (modo por defecto) y Por publicadas,
   conservando las formulas exactas:
   EC 20% + E1 10% + E2 20% + E3 20% + EF 30%.
 
