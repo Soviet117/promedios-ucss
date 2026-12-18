@@ -1,4 +1,4 @@
-const CACHE_NAME = 'promedios-ucss-v2.4.1';
+const CACHE_NAME = 'promedios-ucss-v2.4.2';
 const SHELL_ASSETS = [
   '/',
   '/offline.html',

@@ -22,7 +22,7 @@ Tu sesion es 100% efimera. El servidor consulta la intranet, entrega tus notas,
 cierra la sesion remota en segundo plano y destruye el CookieJar en memoria.
 
 
-Novedades de la Version 2.4.1
+Novedades de la Version 2.4.2
 -----------------------------
 
 - Extraccion Ultrarrapida (HTTP/2 Keep-Alive): Se reemplazo Chromium/Puppeteer

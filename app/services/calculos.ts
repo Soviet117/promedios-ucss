@@ -28,9 +28,9 @@ export const calcularPromedioEC = (curso: Curso, modo: ModoCalculo): ResultadoCa
     let suma = 0;
     for (let i = 1; i <= cantidadHabilitadas; i++) {
       const key = `EC${i}`;
-      const valor = evaluaciones[key];
-      if (valor && valor.trim() !== '') {
-        suma += parseFloat(valor);
+      const nota = parseNotaNumerica(evaluaciones[key]);
+      if (nota !== null) {
+        suma += nota;
       }
     }
 
@@ -48,9 +48,9 @@ export const calcularPromedioEC = (curso: Curso, modo: ModoCalculo): ResultadoCa
 
     for (let i = 1; i <= cantidadHabilitadas; i++) {
       const key = `EC${i}`;
-      const valor = evaluaciones[key];
-      if (valor && valor.trim() !== '') {
-        suma += parseFloat(valor);
+      const nota = parseNotaNumerica(evaluaciones[key]);
+      if (nota !== null) {
+        suma += nota;
         contador++;
       }
     }
@@ -77,11 +77,11 @@ export const calcularPromedioFinal = (
     return { valor: curso.promedioFinal || '', esCalculado: false };
   }
 
-  const ecNum = parseFloat(ecValor) || 0;
-  const e1Num = parseFloat(curso.notasPrincipales.E1 || '0') || 0;
-  const e2Num = parseFloat(curso.notasPrincipales.E2 || '0') || 0;
-  const e3Num = parseFloat(curso.notasPrincipales.E3 || '0') || 0;
-  const efNum = parseFloat(curso.notasPrincipales.EF || '0') || 0;
+  const ecNum = parseNotaNumerica(ecValor) ?? 0;
+  const e1Num = parseNotaNumerica(curso.notasPrincipales.E1) ?? 0;
+  const e2Num = parseNotaNumerica(curso.notasPrincipales.E2) ?? 0;
+  const e3Num = parseNotaNumerica(curso.notasPrincipales.E3) ?? 0;
+  const efNum = parseNotaNumerica(curso.notasPrincipales.EF) ?? 0;
 
   // Fórmula: EC*20% + E1*10% + E2*20% + E3*20% + EF*30%
   const pf = ecNum * 0.20 + e1Num * 0.10 + e2Num * 0.20 + e3Num * 0.20 + efNum * 0.30;

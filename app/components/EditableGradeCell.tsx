@@ -9,6 +9,7 @@ interface EditableGradeCellProps {
   displayValue: string;
   rawEditableValue: string;
   isCalculated?: boolean;
+  isPlaceholder?: boolean;
   isEdited?: boolean;
   isArmed?: boolean;
   onArmCell?: (cellId: string | null) => void;
@@ -28,8 +29,11 @@ function parseNumeric(val: string): number | null {
   return Number.isFinite(num) ? num : null;
 }
 
-function formatDisplay(displayValue: string, isCalculated: boolean): { text: string; empty: boolean } {
-  if (isCalculated) return { text: '0.0', empty: true };
+export function formatGradeDisplay(
+  displayValue: string,
+  isPlaceholder = false,
+): { text: string; empty: boolean } {
+  if (isPlaceholder) return { text: '0.0', empty: true };
   const num = parseNumeric(displayValue);
   if (num === null) return { text: '—', empty: true };
   return { text: num.toFixed(2), empty: false };
@@ -40,21 +44,28 @@ export default function EditableGradeCell({
   displayValue,
   rawEditableValue,
   isCalculated = false,
+  isPlaceholder = false,
   isEdited = false,
   onChangeGrade,
 }: EditableGradeCellProps) {
   const [stage, setStage] = useState<'idle' | 'ready' | 'editing'>('idle');
   const [entry, setEntry] = useState('');
+  const [dirty, setDirty] = useState(false);
   const [invalid, setInvalid] = useState(false);
   const cancelRef = useRef(false);
+  const initialRevertRef = useRef('');
   const triggerRef = useRef<HTMLButtonElement>(null);
 
-  const numericGrade = parseNumeric(displayValue);
-  const { text, empty } = formatDisplay(displayValue, isCalculated);
+  const numericGrade = isPlaceholder ? null : parseNumeric(displayValue);
+  const { text, empty } = formatGradeDisplay(displayValue, isPlaceholder);
 
   const finish = () => {
     if (cancelRef.current) {
       cancelRef.current = false;
+      return;
+    }
+    if (!dirty) {
+      setStage('idle');
       return;
     }
     const trimmed = entry.trim().replace(',', '.');
@@ -92,6 +103,7 @@ export default function EditableGradeCell({
           onChange={(e) => {
             const val = e.target.value;
             setEntry(val);
+            setDirty(true);
             setInvalid(false);
             const normalized = val.trim().replace(',', '.');
             if (normalized === '') {
@@ -113,7 +125,9 @@ export default function EditableGradeCell({
             }
             if (e.key === 'Escape') {
               cancelRef.current = true;
-              onChangeGrade(rawEditableValue);
+              if (dirty) {
+                onChangeGrade(initialRevertRef.current);
+              }
               e.currentTarget.blur();
               setStage('idle');
               requestAnimationFrame(() => triggerRef.current?.focus());
@@ -136,7 +150,9 @@ export default function EditableGradeCell({
           return;
         }
         const rawNum = parseNumeric(rawEditableValue);
-        setEntry(rawNum === null || isCalculated ? '' : String(rawNum));
+        initialRevertRef.current = rawEditableValue;
+        setEntry(rawNum === null || isPlaceholder ? '' : String(rawNum));
+        setDirty(false);
         setInvalid(false);
         setStage('editing');
       }}

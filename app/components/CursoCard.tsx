@@ -186,8 +186,9 @@ const CursoCard: FC<CursoCardProps> = ({
                   <EditableGradeCell
                     label="EC"
                     displayValue={notasPrincipales?.EC || ''}
-                    rawEditableValue={notasPrincipales?.EC || ''}
+                    rawEditableValue={notasEditadas?.EC ? notasPrincipales?.EC || '' : ''}
                     isCalculated={ecEsCalculada}
+                    isPlaceholder={false}
                     isEdited={Boolean(notasEditadas?.EC)}
                     onChangeGrade={(val) => onEditGrade(id, 'EC', val)}
                   />
@@ -205,6 +206,7 @@ const CursoCard: FC<CursoCardProps> = ({
                         displayValue={esCalculada ? '0.0' : valor}
                         rawEditableValue={valor}
                         isCalculated={esCalculada}
+                        isPlaceholder={esCalculada}
                         isEdited={esEditada}
                         onChangeGrade={(val) => onEditGrade(id, key, val)}
                       />
@@ -261,6 +263,7 @@ const CursoCard: FC<CursoCardProps> = ({
                       displayValue={esCalculada ? '0.0' : valor}
                       rawEditableValue={tieneValor ? valor : ''}
                       isCalculated={esCalculada}
+                      isPlaceholder={esCalculada}
                       isEdited={esEditada}
                       onChangeGrade={(val) => onEditGrade(id, key, val)}
                     />

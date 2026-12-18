@@ -93,7 +93,7 @@ export default function HomePage() {
         if (PRINCIPALES_EDITABLES.has(campo)) {
           const key = campo as CampoNotaPrincipalEditable;
           const origVal = cursoOrig?.notasPrincipales[key] ?? '';
-          if (valor === origVal) {
+          if (valor === origVal || (key === 'EC' && valor === '')) {
             delete nextPrincipales[key];
           } else {
             nextPrincipales[key] = valor;
